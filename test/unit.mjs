@@ -1,0 +1,227 @@
+// Testes unitários: carrega public/app.js num DOM mínimo (vm) e exercita
+// as funções puras + regressões dos bugs já encontrados em uso real.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import vm from "node:vm";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const appSource = readFileSync(join(ROOT, "public/app.js"), "utf8");
+const serverSource = readFileSync(join(ROOT, "server.mjs"), "utf8");
+const cssSource = readFileSync(join(ROOT, "public/styles.css"), "utf8");
+
+function makeElement(id = "") {
+  const el = {
+    id, children: [], style: {}, dataset: {}, value: "", textContent: "",
+    innerHTML: "", hidden: false, checked: false, disabled: false, removed: false,
+    scrollTop: 0, scrollHeight: 0, selectionStart: 0, files: [],
+    classList: {
+      _set: new Set(),
+      add(c) { this._set.add(c); }, remove(c) { this._set.delete(c); },
+      toggle(c, force) { force ? this._set.add(c) : this._set.delete(c); },
+      contains(c) { return this._set.has(c); },
+    },
+    appendChild(child) { this.children.push(child); return child; },
+    remove() { this.removed = true; },
+    setAttribute() {}, getAttribute() { return null; },
+    addEventListener() {}, focus() {}, select() {}, click() {},
+    scrollIntoView() {}, setSelectionRange() {}, requestSubmit() {},
+    querySelector() { return makeElement(); },
+    querySelectorAll() { return []; },
+  };
+  return el;
+}
+
+const elements = new Map();
+const storage = new Map();
+let fetchImpl = async () => ({ ok: true, status: 200, json: async () => ({}) });
+
+const sandbox = {
+  console, setTimeout, clearTimeout, setInterval, clearInterval,
+  URL, URLSearchParams, Blob, JSON, Math, Date, Promise, Map, Set,
+  requestAnimationFrame: (fn) => fn(),
+  location: { search: "", pathname: "/" },
+  history: { replaceState() {} },
+  localStorage: {
+    getItem: (k) => storage.get(k) ?? null,
+    setItem: (k, v) => storage.set(k, String(v)),
+  },
+  document: {
+    title: "Codex — Termux UI",
+    hidden: false,
+    documentElement: makeElement("html"),
+    body: makeElement("body"),
+    getElementById(id) {
+      if (!elements.has(id)) elements.set(id, makeElement(id));
+      return elements.get(id);
+    },
+    createElement: () => makeElement(),
+    addEventListener() {},
+    hasFocus: () => true,
+  },
+  navigator: {},
+  fetch: (...args) => fetchImpl(...args),
+  EventSource: class { },
+  prompt: () => null,
+  confirm: () => false,
+};
+sandbox.window = sandbox;
+sandbox.globalThis = sandbox;
+vm.createContext(sandbox);
+vm.runInContext(
+  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText,
+    fmtNum, fmtWindow, fmtReset, parseSnippets, diffHtml, userText, respond, settings };`,
+  sandbox,
+);
+const T = sandbox.__test;
+
+test("esc escapa HTML perigoso", () => {
+  assert.equal(T.esc(`<script>alert("x")</script>`),
+    "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;");
+  assert.equal(T.esc(null), "");
+});
+
+test("md renderiza fence com highlight e escapa script", () => {
+  const html = T.md("antes\n\n```js\nconst x = 1; // oi\n```\n\n<script>bad</script>");
+  assert.match(html, /syn-keyword">const</);
+  assert.match(html, /syn-comment">\/\/ oi</);
+  assert.doesNotMatch(html, /<script>/);
+});
+
+test("inline só cria link http(s)", () => {
+  assert.match(T.inline("[ok](https://example.com)"), /<a href="https:\/\/example\.com"/);
+  assert.doesNotMatch(T.inline("[x](javascript:alert(1))"), /<a /);
+});
+
+test("highlightCode colore keyword, string, número e função", () => {
+  const html = T.highlightCode(`return foo("a", 42);`);
+  assert.match(html, /syn-keyword">return</);
+  assert.match(html, /syn-func">foo</);
+  assert.match(html, /syn-string">&quot;a&quot;</);
+  assert.match(html, /syn-number">42</);
+});
+
+test("highlightPromptText destaca @arquivo, $skill e /comando", () => {
+  assert.match(T.highlightPromptText("veja @src/app.ts"), /syn-mention">@src\/app\.ts</);
+  assert.match(T.highlightPromptText("usa $minha-skill"), /syn-mention">\$minha-skill</);
+  assert.match(T.highlightPromptText("/compact agora"), /syn-mention">\/compact</);
+});
+
+test("fmtWindow traduz durações de janela", () => {
+  assert.equal(T.fmtWindow(300), "5h");
+  assert.equal(T.fmtWindow(10080), "semanal");
+  assert.equal(T.fmtWindow(1440), "1d");
+  assert.equal(T.fmtWindow(null), "janela");
+});
+
+test("fmtReset mostra tempo até renovar", () => {
+  const in2h = Math.floor(Date.now() / 1000) + 2 * 3600;
+  assert.match(T.fmtReset(in2h), /^renova em 2h/);
+  assert.equal(T.fmtReset(null), "");
+});
+
+test("fmtNum formata pt-BR e trata nulo", () => {
+  assert.equal(T.fmtNum(123456), "123.456");
+  assert.equal(T.fmtNum(null), "—");
+});
+
+test("parseSnippets lê nome | texto e ignora linhas inválidas", () => {
+  T.settings.snippets = "Testes | rode os testes\nlinha sem separador\n| sem nome\nOk | vai";
+  assert.equal(JSON.stringify(T.parseSnippets()), JSON.stringify([
+    { name: "Testes", text: "rode os testes" },
+    { name: "Ok", text: "vai" },
+  ]));
+});
+
+test("diffHtml classifica add/del/ctx e escapa", () => {
+  const html = T.diffHtml("+novo\n-velho\n contexto\n+++ b/arquivo");
+  assert.match(html, /class="add">\+novo</);
+  assert.match(html, /class="del">-velho</);
+  assert.match(html, /class="ctx"> contexto</);
+  assert.match(html, /class="ctx">\+\+\+ b\/arquivo</);
+});
+
+test("userText resume tipos de conteúdo", () => {
+  const text = T.userText({ content: [
+    { type: "text", text: "oi" },
+    { type: "localImage", path: "/tmp/a.png" },
+    { type: "skill", name: "foo" },
+  ] });
+  assert.equal(text, "oi\n[imagem: /tmp/a.png]\n$foo");
+});
+
+test("regressão: respond remove o cartão mesmo com id especial e 409", async () => {
+  const id = "req:42/x.y";
+  const card = sandbox.document.getElementById(`approval-${id}`);
+  fetchImpl = async () => ({
+    ok: false, status: 409,
+    json: async () => ({ error: "Pedido do servidor já resolvido ou desconhecido." }),
+  });
+  await T.respond(id, { decision: "accept" }); // não pode lançar
+  assert.equal(card.removed, true);
+});
+
+test("regressão: respond remove o cartão no sucesso", async () => {
+  const card = sandbox.document.getElementById("approval-900");
+  fetchImpl = async () => ({ ok: true, status: 200, json: async () => ({ ok: true }) });
+  await T.respond(900, { decision: "accept" });
+  assert.equal(card.removed, true);
+});
+
+test("regressão: nada de CSS.escape em getElementById", () => {
+  assert.doesNotMatch(appSource, /getElementById\(`approval-\$\{CSS\.escape/);
+});
+
+test("regressão: chave de settings do tema bate com a do app", () => {
+  const appKey = appSource.match(/localStorage\.getItem\("([^"]+)"\) \|\| "\{\}"/)?.[1]
+    || appSource.match(/getItem\("(codexUiSettings)"\)/)?.[1];
+  assert.ok(appKey, "chave de settings encontrada no app.js");
+  assert.ok(serverSource.includes(`localStorage.getItem("${appKey}")`),
+    `script inline do tema deve ler ${appKey}`);
+});
+
+test("regressão CSS: painéis respeitam hidden e ações de aprovação são sticky", () => {
+  assert.match(cssSource, /#settingsPanel\[hidden\][^{]*\{ display: none; \}/);
+  assert.match(cssSource, /\.approval \.actions \{[^}]*position: sticky/);
+  assert.match(cssSource, /#approvals \{[^}]*max-height:/);
+});
+
+test("regressão CSS: composer transparente sobre o highlight", () => {
+  assert.match(cssSource, /#promptInput \{[^}]*background: transparent/);
+  assert.match(cssSource, /-webkit-text-fill-color: transparent/);
+});
+
+test("segurança: allowlist RPC não expõe escrita de config nem fs", () => {
+  const allowlist = serverSource.match(/ALLOWED_METHODS = new Set\(\[([\s\S]*?)\]\)/)?.[1] || "";
+  assert.doesNotMatch(allowlist, /config\/value\/write|fs\/|command\/exec|account\/logout/);
+  assert.match(allowlist, /account\/rateLimits\/read/);
+});
+
+test("regressão: código inline não vira negrito/link por dentro", () => {
+  const html = T.inline("use `**x**` e **[y](https://a.b)**");
+  assert.match(html, /<code>\*\*x\*\*<\/code>/);
+  assert.match(html, /<strong><a href="https:\/\/a\.b"/);
+});
+
+test("regressão: mention é @nome, não $nome", () => {
+  assert.equal(T.userText({ content: [{ type: "mention", name: "app.ts" }] }), "@app.ts");
+});
+
+test("regressão: aprovação não foca o botão Aprovar", () => {
+  assert.doesNotMatch(appSource, /querySelector\("\.actions \.btn\.primary"\)\?\.focus/);
+});
+
+test("regressão: fila guarda a conversa dona do prompt", () => {
+  assert.match(appSource, /promptQueue\.push\(\{[^}]*threadId: currentThreadId/);
+});
+
+test("regressão CSS: drawer recolhido só em tela larga", () => {
+  assert.match(cssSource, /@media \(min-width: 821px\) \{\s*body\.drawer-collapsed #drawer/);
+});
+
+test("regressão: servidor trata porta ocupada e restart limpa pendentes", () => {
+  assert.match(serverSource, /EADDRINUSE/);
+  assert.match(serverSource, /bridge\.failAll\(new Error\("codex app-server reiniciado/);
+});
