@@ -352,3 +352,12 @@ test("regressão: api() devolve o corpo direto, sem desestruturar { data }", () 
   assert.match(appSource, /const data = await api\("\/api\/terminal\/start"/);
   assert.match(appSource, /const data = await api\("\/api\/update-check"\)/);
 });
+
+test("terminal estilo VS Code: xterm vendorizado, PTY e resize", () => {
+  assert.match(serverSource, /vendor\/xterm\.js/);
+  assert.match(serverSource, /terminal-pty\.py/);
+  assert.match(serverSource, /\/api\/terminal\/resize/);
+  assert.match(appSource, /new Terminal\(/);
+  assert.match(appSource, /term\.onData/);
+  assert.match(appSource, /FitAddon/);
+});
