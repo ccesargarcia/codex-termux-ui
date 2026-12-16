@@ -228,7 +228,7 @@ function itemHtml(item) {
       const failed = item.failure || item.status === "failed";
       return `<div class="card">
         <div class="card-head"><span class="kind">Imagem gerada</span><span class="status">${esc(statusLabel(item))}</span></div>
-        ${src ? `<img class="gen-img" alt="imagem gerada pelo Codex" src="${esc(src)}">`
+        ${src ? `<img class="gen-img" alt="imagem gerada pelo Codex" title="Clique para ampliar e baixar" data-name="${esc((item.savedPath || "imagem-gerada.png").split("/").pop())}" src="${esc(src)}">`
           : failed ? `<div class="muted small">A geração da imagem falhou${item.failure?.message ? `: ${esc(item.failure.message)}` : "."}</div>`
           : `<div class="muted small">${item.status === "inProgress" ? "Gerando imagem…" : "Imagem gerada (sem prévia disponível)."}</div>`}
         ${item.revisedPrompt ? `<details><summary>Prompt revisado</summary><div class="bubble">${esc(item.revisedPrompt)}</div></details>` : ""}
@@ -238,7 +238,7 @@ function itemHtml(item) {
     case "imageView":
       return item.path ? `<div class="card">
         <div class="card-head"><span class="kind">Imagem</span></div>
-        <img class="gen-img" alt="imagem" src="/api/file?path=${encodeURIComponent(item.path)}&token=${encodeURIComponent(TOKEN)}">
+        <img class="gen-img" alt="imagem" title="Clique para ampliar e baixar" data-name="${esc(item.path.split("/").pop())}" src="/api/file?path=${encodeURIComponent(item.path)}&token=${encodeURIComponent(TOKEN)}">
         <div class="muted small">${esc(item.path)}</div>
       </div>` : "";
     default:
@@ -1556,10 +1556,44 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     if (els.settings.hidden) $("settingsBtn").click();
   } else if (event.key === "Escape") {
+    if (!document.getElementById("imageModal")?.hidden) { closeImageModal(); return; }
     for (const p of [els.settings, els.usagePanel, els.gitPanel]) p.hidden = true;
     els.snippetBar.hidden = true;
     closeDrawer();
   }
+});
+
+
+function imageDownloadName(src, name) {
+  if (name) return name;
+  const m = /^data:image\/(png|jpeg|webp|gif)/.exec(src || "");
+  return `imagem.${m ? (m[1] === "jpeg" ? "jpg" : m[1]) : "png"}`;
+}
+
+function openImageModal(src, name) {
+  const modal = document.getElementById("imageModal");
+  const img = document.getElementById("imageModalImg");
+  const link = document.getElementById("imageDownload");
+  const label = document.getElementById("imageModalName");
+  if (!modal || !img || !link) return;
+  const filename = imageDownloadName(src, name);
+  img.src = src;
+  link.href = src;
+  link.setAttribute("download", filename);
+  if (label) label.textContent = filename;
+  modal.hidden = false;
+  document.getElementById("imageModalClose")?.focus();
+}
+
+function closeImageModal() {
+  const modal = document.getElementById("imageModal");
+  if (modal) modal.hidden = true;
+}
+
+document.addEventListener("click", (event) => {
+  const img = event.target.closest?.("img.gen-img, img.bubble-img");
+  if (img) { openImageModal(img.src, img.dataset?.name); return; }
+  if (event.target.id === "imageModal" || event.target.id === "imageModalClose") closeImageModal();
 });
 
 function showError(err) {
