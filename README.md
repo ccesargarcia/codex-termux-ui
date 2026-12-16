@@ -1,6 +1,6 @@
 # Codex Termux UI
 
-A local web frontend (mobile-first PWA) for the **Muse running on Termux**
+A local web frontend (mobile-first PWA) for the **Codex CLI running on Termux**
 (Android). Instead of scraping the terminal, it talks to `codex app-server` —
 the same JSON-RPC interface that powers the VS Code extension — so you get a
 real UI for the same login, config (`~/.codex/config.toml`) and history you
@@ -35,7 +35,7 @@ Zero dependencies: Node ≥ 18 only. No public tunnel is created.
 
 ## Install (Termux)
 
-Prerequisites: Node and a working Muse (`codex --version`, `codex login`).
+Prerequisites: Node and a working Codex CLI (`codex --version`, `codex login`).
 
 ```bash
 pkg install nodejs git   # if needed
