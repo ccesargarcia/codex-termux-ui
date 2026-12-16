@@ -17,7 +17,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "1.7.0";
+const VERSION = "1.8.0";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -295,7 +295,7 @@ const INDEX_HTML = `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
-<link rel="stylesheet" href="/styles.css?v=1.7.0">
+<link rel="stylesheet" href="/styles.css?v=1.8.0">
 </head>
 <body>
 <div id="app">
@@ -314,6 +314,7 @@ const INDEX_HTML = `<!doctype html>
     <div class="drawer-foot">
       <div id="accountInfo" class="muted small"></div>
       <button id="restartBtn" class="btn ghost small" type="button">Reiniciar app-server</button>
+      <button id="restartUiBtn" class="btn ghost small" type="button" title="Recarrega a UI com o código instalado mais recente, sem matar o processo no Termux">Atualizar / reiniciar UI</button>
     </div>
   </aside>
   <div id="scrim" hidden></div>
@@ -404,6 +405,7 @@ const INDEX_HTML = `<!doctype html>
     <section id="usagePanel" class="panel" hidden></section>
     <section id="gitPanel" class="panel" hidden></section>
     <div id="banner" hidden></div>
+    <div id="updateBar" hidden><span>🔄 Nova versão da UI instalada.</span><button id="updateRestartBtn" class="btn primary small" type="button">Reiniciar agora</button><button id="updateDismissBtn" class="btn ghost small" type="button">Depois</button></div>
     <section id="transcript" aria-live="polite"></section>
     <section id="approvals"></section>
     <div id="snippetBar" hidden></div>
@@ -426,7 +428,7 @@ const INDEX_HTML = `<!doctype html>
     <div id="composerHint" class="muted small"></div>
   </main>
 </div>
-<script src="/app.js?v=1.7.0"></script>
+<script src="/app.js?v=1.8.0"></script>
 <div id="threadMenu" hidden role="menu" aria-label="Opções da conversa"></div>
 <div id="imageModal" hidden role="dialog" aria-modal="true" aria-label="Imagem ampliada">
   <div class="image-modal-bar">
@@ -441,6 +443,17 @@ const INDEX_HTML = `<!doctype html>
 
 // Imagens anexadas: salvas localmente e passadas ao Codex como localImage.
 const UPLOAD_DIR = join(homedir(), ".cache", "codex-termux-ui", "uploads");
+
+// Detecção de atualização: mtimes dos arquivos da UI no boot vs. agora.
+const UI_FILES = ["server.mjs", "public/app.js", "public/styles.css", "public/sw.js"];
+function uiMtimes() {
+  const out = {};
+  for (const rel of UI_FILES) {
+    try { out[rel] = statSync(join(ROOT, rel)).mtimeMs; } catch { out[rel] = null; }
+  }
+  return out;
+}
+const BOOT_MTIMES = uiMtimes();
 const IMAGE_TYPES = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
 function cleanupUploads() {
   try {
@@ -629,6 +642,11 @@ const server = http.createServer(async (req, res) => {
         bridge.ensureStarted();
         return sendJson(res, 200, bridge.state());
       }
+      if (req.method === "GET" && url.pathname === "/api/update-check") {
+        const now = uiMtimes();
+        const changed = UI_FILES.filter((rel) => now[rel] !== BOOT_MTIMES[rel]);
+        return sendJson(res, 200, { version: VERSION, updateAvailable: changed.length > 0, changed });
+      }
       if (req.method === "GET" && url.pathname === "/api/events") {
         res.writeHead(200, {
           "content-type": "text/event-stream",
@@ -709,6 +727,23 @@ const server = http.createServer(async (req, res) => {
         await bridge.ensureStarted();
         return sendJson(res, 200, bridge.state());
       }
+      if (req.method === "POST" && url.pathname === "/api/restart-ui") {
+        // Auto-reinício: sobe um processo novo com os mesmos argumentos (lendo o
+        // código instalado mais recente) e encerra este. O token é persistente,
+        // então a URL continua a mesma e a página só recarrega.
+        const child = spawn(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2)], {
+          detached: true, stdio: "inherit", cwd: process.cwd(),
+          env: { ...process.env, CODEX_UI_SELF_RESTART: "1" },
+        });
+        child.unref();
+        sendJson(res, 200, { ok: true, restarting: true, version: VERSION });
+        setTimeout(() => {
+          bridge.shutdown();
+          server.close(() => process.exit(0));
+          setTimeout(() => process.exit(0), 800).unref();
+        }, 150);
+        return;
+      }
       return sendJson(res, 404, { error: "Rota não encontrada." });
     }
 
@@ -737,7 +772,13 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+let listenRetries = 0;
 server.on("error", (err) => {
+  if (err.code === "EADDRINUSE" && process.env.CODEX_UI_SELF_RESTART && listenRetries < 20) {
+    listenRetries++;
+    setTimeout(() => server.listen(args.port, args.host), 250);
+    return;
+  }
   if (err.code === "EADDRINUSE") {
     console.error(`A porta ${args.port} já está em uso — provavelmente a Codex Termux UI já está rodando em outra sessão. Abra http://127.0.0.1:${args.port}/ ou pare a instância anterior.`);
   } else {
