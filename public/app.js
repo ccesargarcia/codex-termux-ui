@@ -816,7 +816,8 @@ function connectEvents() {
     else if (data.kind === "bridge") {
       if (data.status === "ready") setStatus(running ? "running" : "ready", "Conectado ao codex app-server local.");
       else { setStatus("error", "app-server parado"); banner(data.message || "codex app-server encerrou."); }
-    } else if (data.kind === "state") {
+    } else if (data.kind === "terminal") appendTerminal(data.data);
+    else if (data.kind === "state") {
       for (const msg of data.state.pendingServerRequests || []) renderServerRequest(msg);
       if (eventsSeen) {
         // Reconexão (aba suspensa etc.): ressincroniza lista e conversa atual.
@@ -916,6 +917,65 @@ $("updateDismissBtn").onclick = () => {
   document.getElementById("updateBar").hidden = true;
 };
 $("updateRestartBtn").onclick = () => $("restartUiBtn").click();
+
+
+function stripAnsi(text) {
+  return String(text || "")
+    .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "")
+    .replace(/\x1b\][^\x07]*\x07/g, "")
+    .replace(/\r(?!\n)/g, "\n");
+}
+let terminalStarted = false;
+function appendTerminal(data) {
+  const out = document.getElementById("termOutput");
+  if (!out) return;
+  out.textContent = (out.textContent + stripAnsi(data)).slice(-60_000);
+  out.scrollTop = out.scrollHeight;
+}
+async function startTerminal() {
+  const { data } = await api("/api/terminal/start", { method: "POST", body: JSON.stringify({ cwd: settings.cwd }) });
+  terminalStarted = true;
+  document.getElementById("termCwd").textContent = data.cwd;
+}
+$("termBtn").onclick = async () => {
+  const panel = document.getElementById("termPanel");
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) {
+    if (!terminalStarted) { try { await startTerminal(); } catch (err) { showError(err); } }
+    document.getElementById("termInput").focus();
+  }
+};
+const termHistory = [];
+let termHistoryIdx = -1;
+$("termForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const input = document.getElementById("termInput");
+  const cmd = input.value;
+  input.value = "";
+  if (cmd.trim()) { termHistory.push(cmd); termHistoryIdx = termHistory.length; }
+  try { await api("/api/terminal/input", { method: "POST", body: JSON.stringify({ data: cmd + "\n" }) }); }
+  catch (err) { showError(err); }
+});
+$("termInput").addEventListener("keydown", (event) => {
+  if (event.key === "ArrowUp" && termHistoryIdx > 0) {
+    event.preventDefault();
+    event.target.value = termHistory[--termHistoryIdx] || "";
+  } else if (event.key === "ArrowDown" && termHistoryIdx < termHistory.length) {
+    event.preventDefault();
+    termHistoryIdx++;
+    event.target.value = termHistory[termHistoryIdx] || "";
+  } else if (event.ctrlKey && event.key.toLowerCase() === "c") {
+    event.preventDefault();
+    api("/api/terminal/input", { method: "POST", body: JSON.stringify({ data: "\x03" }) }).catch(showError);
+  }
+});
+$("termInterruptBtn").onclick = () =>
+  api("/api/terminal/input", { method: "POST", body: JSON.stringify({ data: "\x03" }) }).catch(showError);
+$("termClearBtn").onclick = () => { document.getElementById("termOutput").textContent = ""; };
+$("termRestartBtn").onclick = async () => {
+  document.getElementById("termOutput").textContent = "";
+  try { await startTerminal(); } catch (err) { showError(err); }
+};
 
 async function updateCwdLabel() {
   els.cwdLabel.textContent = settings.cwd || "";
