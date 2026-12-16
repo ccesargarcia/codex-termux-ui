@@ -13,7 +13,7 @@ mesma interface JSON-RPC que alimenta a extensão do VS Code — então você te
 - temas (automático/claro/escuro/meia-noite/papel/floresta/uva) e syntax highlight no prompt (blocos de código, `código`, @arquivo, $skill, /comando) e nos blocos das respostas;
 - painel de uso e créditos (📊: janelas de limite com % e renovação, saldo de créditos, resets disponíveis, tokens totais/diários e uso da conversa atual);
 - painel git (⎇: branch, arquivos alterados, stat e diff);
-- fila de prompts enquanto um turno roda, projetos recentes, skills clicáveis, status dos servidores MCP e renomear/fork/arquivar conversa;
+- fila de prompts enquanto um turno roda, projetos recentes, skills clicáveis, status dos servidores MCP e renomear/fork/arquivar conversa, com aba Arquivadas para desarquivar;
 - notificação ao concluir turno / pedir aprovação (🔔 nas configurações, só com a aba em segundo plano; título da aba + vibração como reforço);
 - ditado por voz em pt-BR (🎤, Web Speech API do navegador; texto entra ao vivo no composer);
 - menção a arquivos com `@` (busca fuzzy no projeto, setas + Enter, igual ao CLI);
