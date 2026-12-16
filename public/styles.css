@@ -365,3 +365,10 @@ label > input, label > select { margin-top: 4px; color: var(--text); }
 #termContainer { height: 42dvh; background: #0a0e14; border: 1px solid var(--border);
   border-radius: 12px; padding: 8px; overflow: hidden; }
 #termContainer .xterm { height: 100%; }
+
+.thread-section { padding: 10px 8px 4px; font-size: 12px; font-weight: 700;
+  color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+#termResize { height: 14px; cursor: ns-resize; touch-action: none; position: relative; }
+#termResize::after { content: ""; position: absolute; left: 50%; top: 5px; width: 56px; height: 4px;
+  transform: translateX(-50%); border-radius: 2px; background: var(--border); }
+#termResize:hover::after { background: var(--accent); }

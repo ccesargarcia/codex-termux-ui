@@ -74,7 +74,7 @@ sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(
-  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText, itemHtml, generatedImageSrc, imageDownloadName, threadMenuActions, commandOpenState, commandToggles, stripAnsi,
+  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText, itemHtml, generatedImageSrc, imageDownloadName, threadMenuActions, commandOpenState, commandToggles, stripAnsi, sortThreads, settings,
     fmtNum, fmtWindow, fmtReset, parseSnippets, diffHtml, userText, respond, settings };`,
   sandbox,
 );
@@ -284,7 +284,7 @@ test("modal de imagem: clique abre, baixar é link download, Esc fecha", () => {
 
 test("menu de contexto da conversa: ações esperadas", () => {
   assert.equal(T.threadMenuActions().map((a) => a.id).join(","),
-    "open,rename,fork,copyId,archive");
+    "open,pin,rename,fork,copyId,archive");
 });
 
 test("aba Arquivadas: filtro archived, desarquivar no menu e abas na lateral", () => {
@@ -360,4 +360,24 @@ test("terminal estilo VS Code: xterm vendorizado, PTY e resize", () => {
   assert.match(appSource, /new Terminal\(/);
   assert.match(appSource, /term\.onData/);
   assert.match(appSource, /FitAddon/);
+});
+
+test("conversas fixadas: ordenam no topo e menu oferece fixar/desafixar", () => {
+  T.settings.pinnedThreads = ["b"];
+  const sorted = T.sortThreads([
+    { id: "a", updatedAt: 300 }, { id: "b", updatedAt: 100 }, { id: "c", updatedAt: 200 },
+  ]).map((x) => x.id).join(",");
+  assert.equal(sorted, "b,a,c");
+  assert.match(appSource, /📌 Fixadas/);
+  assert.match(appSource, /togglePin/);
+  const actions = T.threadMenuActions(false, true).map((a) => a.id).join(",");
+  assert.match(actions, /pin/);
+  assert.doesNotMatch(T.threadMenuActions(true, false).map((a) => a.id).join(","), /pin/);
+});
+
+test("terminal redimensionável: alça, persistência e fit", () => {
+  assert.match(serverSource, /id="termResize"/);
+  assert.match(appSource, /settings\.termHeight/);
+  assert.match(appSource, /pointerdown/);
+  assert.match(cssSource, /#termResize/);
 });

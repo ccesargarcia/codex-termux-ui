@@ -323,18 +323,45 @@ function showThinking() {
 // Conversas
 // ---------------------------------------------------------------------------
 function threadTitle(t) { return t.name || t.preview || t.id.slice(0, 8); }
+function pinnedIds() { return Array.isArray(settings.pinnedThreads) ? settings.pinnedThreads : []; }
+function isPinned(id) { return pinnedIds().includes(id); }
+function togglePin(id) {
+  const pins = pinnedIds();
+  settings.pinnedThreads = pins.includes(id) ? pins.filter((p) => p !== id) : [id, ...pins];
+  saveSettings();
+  renderThreadList();
+}
+function sortThreads(list) {
+  const pins = pinnedIds();
+  return [...list].sort((a, b) => {
+    const pa = pins.indexOf(a.id), pb = pins.indexOf(b.id);
+    if (pa >= 0 && pb >= 0) return pa - pb;
+    if (pa >= 0) return -1;
+    if (pb >= 0) return 1;
+    return (b.updatedAt || 0) - (a.updatedAt || 0);
+  });
+}
 function renderThreadList() {
   const q = els.threadSearch.value.trim().toLowerCase();
-  const list = threads.filter((t) => !q || threadTitle(t).toLowerCase().includes(q) || (t.cwd || "").toLowerCase().includes(q));
+  const list = sortThreads(threads.filter((t) => !q || threadTitle(t).toLowerCase().includes(q) || (t.cwd || "").toLowerCase().includes(q)));
   els.threadList.innerHTML = list.length ? "" : `<div class="muted small" style="padding:8px">${showArchived ? "Nenhuma conversa arquivada." : "Nenhuma conversa encontrada."}</div>`;
+  let lastSection = null;
   for (const t of list) {
+    const section = showArchived ? null : (isPinned(t.id) ? "📌 Fixadas" : "Recentes");
+    if (section && section !== lastSection && list.some((x) => isPinned(x.id))) {
+      const head = document.createElement("div");
+      head.className = "thread-section";
+      head.textContent = section;
+      els.threadList.appendChild(head);
+      lastSection = section;
+    }
     const row = document.createElement("div");
     row.className = "thread-row";
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "thread-item" + (t.id === currentThreadId ? " active" : "");
     const when = t.updatedAt ? new Date(t.updatedAt * 1000).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-    btn.innerHTML = `<div class="t">${esc(threadTitle(t))}</div><div class="m">${esc((t.cwd || "").split("/").pop())} · ${esc(when)} · ${esc(t.source || "")}</div>`;
+    btn.innerHTML = `<div class="t">${isPinned(t.id) && !showArchived ? "📌 " : ""}${esc(threadTitle(t))}</div><div class="m">${esc((t.cwd || "").split("/").pop())} · ${esc(when)} · ${esc(t.source || "")}</div>`;
     btn.onclick = () => openThread(t.id).catch(showError);
     btn.oncontextmenu = (event) => { event.preventDefault(); openThreadMenu(t, event.clientX, event.clientY); };
     const menuBtn = document.createElement("button");
@@ -354,9 +381,10 @@ function renderThreadList() {
   }
 }
 
-function threadMenuActions(archived = showArchived) {
+function threadMenuActions(archived = showArchived, pinned = false) {
   return [
     { id: "open", label: "Abrir" },
+    ...(archived ? [] : [{ id: "pin", label: pinned ? "Desafixar" : "📌 Fixar no topo" }]),
     { id: "rename", label: "Renomear…" },
     { id: "fork", label: "Duplicar (fork)" },
     { id: "copyId", label: "Copiar ID" },
@@ -371,7 +399,7 @@ function openThreadMenu(thread, x, y) {
   threadMenuTarget = thread;
   const menu = document.getElementById("threadMenu");
   if (!menu) return;
-  menu.innerHTML = threadMenuActions().map((a) =>
+  menu.innerHTML = threadMenuActions(showArchived, isPinned(thread.id)).map((a) =>
     `<button type="button" class="thread-menu-item${a.danger ? " danger" : ""}" data-action="${a.id}">${esc(a.label)}</button>`).join("");
   menu.hidden = false;
   const w = 200, h = menu.offsetHeight || 190;
@@ -418,6 +446,7 @@ document.addEventListener("click", (event) => {
       else if (action === "rename") await renameThreadById(thread.id, threadTitle(thread));
       else if (action === "fork") await forkThreadById(thread.id);
       else if (action === "copyId") { await navigator.clipboard.writeText(thread.id); banner("ID da conversa copiado.", true); }
+      else if (action === "pin") togglePin(thread.id);
       else if (action === "archive") await archiveThreadById(thread.id);
       else if (action === "unarchive") await unarchiveThreadById(thread.id);
     })().catch(showError);
@@ -1015,6 +1044,44 @@ $("termRestartBtn").onclick = async () => {
   document.getElementById("termOutput").textContent = "";
   try { await startTerminal(); } catch (err) { showError(err); }
 };
+
+
+// Redimensionar o terminal arrastando a alça (altura persistida).
+(function initTermResize() {
+  const handle = document.getElementById("termResize");
+  const container = document.getElementById("termContainer");
+  if (!handle || !container) return;
+  if (settings.termHeight) container.style.height = `${settings.termHeight}px`;
+  let startY = 0, startH = 0, dragging = false;
+  handle.addEventListener("pointerdown", (event) => {
+    dragging = true;
+    startY = event.clientY;
+    startH = container.getBoundingClientRect().height;
+    handle.setPointerCapture(event.pointerId);
+    event.preventDefault();
+  });
+  handle.addEventListener("pointermove", (event) => {
+    if (!dragging) return;
+    const h = Math.min(innerHeight * 0.85, Math.max(120, startH + (event.clientY - startY)));
+    container.style.height = `${h}px`;
+    try { termFit?.fit(); } catch { /* noop */ }
+  });
+  const end = () => {
+    if (!dragging) return;
+    dragging = false;
+    settings.termHeight = Math.round(container.getBoundingClientRect().height);
+    saveSettings();
+    try { termFit?.fit(); } catch { /* noop */ }
+  };
+  handle.addEventListener("pointerup", end);
+  handle.addEventListener("pointercancel", end);
+  handle.addEventListener("dblclick", () => {
+    container.style.height = "";
+    delete settings.termHeight;
+    saveSettings();
+    try { termFit?.fit(); } catch { /* noop */ }
+  });
+})();
 
 async function updateCwdLabel() {
   els.cwdLabel.textContent = settings.cwd || "";

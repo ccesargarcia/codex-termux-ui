@@ -17,7 +17,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "2.0.0";
+const VERSION = "2.1.0";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -295,8 +295,8 @@ const INDEX_HTML = `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
-<link rel="stylesheet" href="/styles.css?v=2.0.0">
-<link rel="stylesheet" href="/vendor/xterm.css?v=2.0.0">
+<link rel="stylesheet" href="/styles.css?v=2.1.0">
+<link rel="stylesheet" href="/vendor/xterm.css?v=2.1.0">
 </head>
 <body>
 <div id="app">
@@ -411,6 +411,7 @@ const INDEX_HTML = `<!doctype html>
         <button id="termInterruptBtn" class="btn ghost small" type="button" title="Ctrl+C">Ctrl+C</button>
         <button id="termClearBtn" class="btn ghost small" type="button">Limpar</button>
         <button id="termRestartBtn" class="btn ghost small" type="button">Reiniciar shell</button></div>
+      <div id="termResize" title="Arraste para redimensionar o terminal (clique duplo restaura)"></div>
       <div id="termContainer"></div>
       <pre id="termOutput" aria-live="polite" hidden></pre>
       <form id="termForm"><span class="term-prompt">$</span><input id="termInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="comando… (Enter executa, ↑ histórico)"></form>
@@ -439,9 +440,9 @@ const INDEX_HTML = `<!doctype html>
     <div id="composerHint" class="muted small"></div>
   </main>
 </div>
-<script src="/vendor/xterm.js?v=2.0.0"></script>
-<script src="/vendor/addon-fit.js?v=2.0.0"></script>
-<script src="/app.js?v=2.0.0"></script>
+<script src="/vendor/xterm.js?v=2.1.0"></script>
+<script src="/vendor/addon-fit.js?v=2.1.0"></script>
+<script src="/app.js?v=2.1.0"></script>
 <div id="threadMenu" hidden role="menu" aria-label="Opções da conversa"></div>
 <div id="imageModal" hidden role="dialog" aria-modal="true" aria-label="Imagem ampliada">
   <div class="image-modal-bar">
