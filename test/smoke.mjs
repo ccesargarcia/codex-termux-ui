@@ -151,6 +151,18 @@ try {
   const escapeTry = await api(`/api/files?cwd=${encodeURIComponent(ROOT)}&q=${encodeURIComponent("../")}`);
   assert(escapeTry.data.files.every((f) => !f.path.startsWith("..")), "busca @ não escapa do cwd");
 
+  // Terminal integrado: inicia shell, executa echo e recebe pela SSE
+  const termStart = await api("/api/terminal/start", { method: "POST", body: JSON.stringify({ cwd: ROOT }) });
+  assert(termStart.status === 200 && termStart.data.cwd === ROOT, "terminal inicia no cwd");
+  await api("/api/terminal/input", { method: "POST", body: JSON.stringify({ data: "echo terminal-ok-123\n" }) });
+  let termSeen = false;
+  for (let i = 0; i < 50 && !termSeen; i++) {
+    termSeen = events.some((e) => e.kind === "terminal" && String(e.data).includes("terminal-ok-123"));
+    if (!termSeen) await new Promise((r) => setTimeout(r, 100));
+  }
+  assert(termSeen, "saída do terminal chega pela SSE");
+  await api("/api/terminal/stop", { method: "POST", body: "{}" });
+
   console.log("\nSMOKE OK");
 } finally {
   server.kill("SIGTERM");
