@@ -39,7 +39,8 @@ const storage = new Map();
 let fetchImpl = async () => ({ ok: true, status: 200, json: async () => ({}) });
 
 const sandbox = {
-  console, setTimeout, clearTimeout, setInterval, clearInterval,
+  console, setTimeout, clearTimeout, clearInterval,
+  setInterval: (fn, ms, ...a) => { const timer = setInterval(fn, ms, ...a); timer.unref?.(); return timer; },
   URL, URLSearchParams, Blob, JSON, Math, Date, Promise, Map, Set,
   requestAnimationFrame: (fn) => fn(),
   location: { search: "", pathname: "/" },
@@ -317,4 +318,22 @@ test("comando colapsável: rodando aberto, concluído fechado, toggle do usuári
   assert.match(T.itemHtml(done), /data-item-id="c2" open>/);
   T.commandToggles.delete("c2");
   assert.match(appSource, /addEventListener\("toggle"/);
+});
+
+test("auto-reinício da UI: endpoint sobe processo novo e cliente recarrega", () => {
+  assert.match(serverSource, /\/api\/restart-ui/);
+  assert.match(serverSource, /CODEX_UI_SELF_RESTART/);
+  assert.match(serverSource, /listenRetries < 20/);
+  assert.match(serverSource, /id="restartUiBtn"/);
+  assert.match(appSource, /restartUiBtn/);
+  assert.match(appSource, /location\.reload\(\)/);
+});
+
+test("detecção de atualização: servidor compara mtimes e UI sugere restart", () => {
+  assert.match(serverSource, /\/api\/update-check/);
+  assert.match(serverSource, /BOOT_MTIMES/);
+  assert.match(serverSource, /id="updateBar"/);
+  assert.match(appSource, /checkForUpdate/);
+  assert.match(appSource, /updateAvailable/);
+  assert.match(cssSource, /#updateBar\[hidden\] \{ display: none; \}/);
 });
