@@ -1,0 +1,33 @@
+{
+  "bin": {
+    "codex-ui": "./server.mjs"
+  },
+  "description": "Local web frontend (PWA) for the Muse on Termux, via codex app-server. Zero dependencies.",
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "codex-termux-ui",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/unit.mjs && node test/smoke.mjs"
+  },
+  "type": "module",
+  "version": "1.3.0",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "termux",
+    "android",
+    "pwa",
+    "cli",
+    "app-server"
+  ],
+  "homepage": "https://github.com/ccesargarcia/codex-termux-ui",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ccesargarcia/codex-termux-ui.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ccesargarcia/codex-termux-ui/issues"
+  }
+}
