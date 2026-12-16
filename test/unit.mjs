@@ -346,3 +346,9 @@ test("terminal integrado: stripAnsi limpa códigos e endpoints existem", () => {
   assert.match(appSource, /appendTerminal/);
   assert.match(cssSource, /#termOutput/);
 });
+
+test("regressão: api() devolve o corpo direto, sem desestruturar { data }", () => {
+  assert.doesNotMatch(appSource, /const \{ data \} = await api\(/);
+  assert.match(appSource, /const data = await api\("\/api\/terminal\/start"/);
+  assert.match(appSource, /const data = await api\("\/api\/update-check"\)/);
+});
