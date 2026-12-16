@@ -286,6 +286,16 @@ test("menu de contexto da conversa: ações esperadas", () => {
     "open,rename,fork,copyId,archive");
 });
 
+test("aba Arquivadas: filtro archived, desarquivar no menu e abas na lateral", () => {
+  assert.equal(T.threadMenuActions(true).map((a) => a.id).join(","),
+    "open,rename,fork,copyId,unarchive");
+  assert.match(appSource, /archived: showArchived/);
+  assert.match(appSource, /rpc\("thread\/unarchive", \{ threadId: id \}\)/);
+  assert.match(appSource, /thread\/unarchived/);
+  assert.match(serverSource, /id="threadsTabArchived"/);
+  assert.match(cssSource, /\.thread-tab\.active/);
+});
+
 test("menu de contexto: botão ⋮, clique direito e arquivar qualquer conversa", () => {
   assert.match(appSource, /thread-menu-btn/);
   assert.match(appSource, /oncontextmenu.*openThreadMenu/s);
