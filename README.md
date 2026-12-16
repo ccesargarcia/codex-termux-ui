@@ -39,6 +39,8 @@ Zero dependencies: Node ≥ 18 only. No public tunnel is created.
 
 Prerequisites: Node and a working Codex CLI (`codex --version`, `codex login`).
 
+### Option 1 — clone (recommended, easy updates)
+
 ```bash
 pkg install nodejs git   # if needed
 git clone https://github.com/ccesargarcia/codex-termux-ui.git
@@ -46,8 +48,24 @@ cd codex-termux-ui
 bash install.sh
 ```
 
-`install.sh` copies the app to `~/.local/share/codex-termux-ui` and creates a
-`codex-ui` command in `~/.local/bin` (make sure it is on your `PATH`).
+To update later: `git pull && bash install.sh` — the open UI detects the new
+version and offers a one-click restart, no need to kill the process.
+
+### Option 2 — release tarball
+
+Download the `.tar.gz` from the
+[latest release](https://github.com/ccesargarcia/codex-termux-ui/releases),
+then:
+
+```bash
+tar -xzf codex-termux-ui.tar.gz
+cd codex-termux-ui
+bash install.sh
+```
+
+Either way, `install.sh` copies the app to `~/.local/share/codex-termux-ui`
+and creates a `codex-ui` command in `~/.local/bin` (make sure it is on your
+`PATH`).
 
 ## Use
 
