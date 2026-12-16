@@ -17,7 +17,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "1.3.0";
+const VERSION = "1.3.1";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -665,7 +665,10 @@ const server = http.createServer(async (req, res) => {
       }
       if (req.method === "GET" && url.pathname === "/api/file") {
         const path = resolve(url.searchParams.get("path") || "");
-        if (!path.startsWith(UPLOAD_DIR + sep) || !existsSync(path)) {
+        const generatedDir = join(homedir(), ".codex", "generated_images");
+        const allowedRoots = [UPLOAD_DIR, generatedDir, resolve(args.cwd)];
+        const isImage = [".png", ".jpg", ".jpeg", ".webp", ".gif"].includes(extname(path).toLowerCase());
+        if (!isImage || !allowedRoots.some((root) => path.startsWith(root + sep)) || !existsSync(path)) {
           return sendJson(res, 404, { error: "Arquivo não encontrado." });
         }
         const type = { ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif" }[extname(path)] || "application/octet-stream";
