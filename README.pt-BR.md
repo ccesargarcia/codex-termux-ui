@@ -42,13 +42,13 @@ nova versão e oferece reiniciar com um clique, sem matar o processo.
 
 ### Opção 2 — tarball da release
 
-Baixe o `.tar.gz` da
+Baixe o `.tar.gz` de código-fonte da
 [última release](https://github.com/ccesargarcia/codex-termux-ui/releases) e:
 
 ```bash
 cd ~/Downloads            # onde você salvou o .tar.gz
-tar -xzf codex-termux-ui.tar.gz
-cd codex-termux-ui
+tar -xzf codex-termux-ui-*.tar.gz
+cd codex-termux-ui-*
 bash install.sh
 ```
 
