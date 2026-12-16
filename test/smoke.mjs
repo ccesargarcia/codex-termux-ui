@@ -2,6 +2,7 @@
 // Smoke test: sobe a UI com um mock do app-server e exercita
 // auth -> thread/start -> turn/start -> streaming -> aprovação -> concluído.
 import { spawn } from "node:child_process";
+import { chmodSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,6 +10,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const PORT = 18999;
 const TOKEN = "smoke-test-token-1234567890";
 const BASE = `http://127.0.0.1:${PORT}`;
+// O mock é executado direto pelo servidor; garante o bit executável
+// (uploads via API/web podem perdê-lo, como no CI).
+try { chmodSync(join(ROOT, "test", "mock-codex.mjs"), 0o755); } catch { /* segue */ }
 
 const server = spawn(process.execPath, [join(ROOT, "server.mjs"), "--port", String(PORT), "--cwd", ROOT], {
   env: { ...process.env, CODEX_UI_TOKEN: TOKEN, CODEX_BIN: join(ROOT, "test", "mock-codex.mjs") },
