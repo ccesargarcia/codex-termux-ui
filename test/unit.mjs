@@ -71,7 +71,7 @@ sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(
-  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText,
+  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText, itemHtml, generatedImageSrc,
     fmtNum, fmtWindow, fmtReset, parseSnippets, diffHtml, userText, respond, settings };`,
   sandbox,
 );
@@ -224,4 +224,41 @@ test("regressão CSS: drawer recolhido só em tela larga", () => {
 test("regressão: servidor trata porta ocupada e restart limpa pendentes", () => {
   assert.match(serverSource, /EADDRINUSE/);
   assert.match(serverSource, /bridge\.failAll\(new Error\("codex app-server reiniciado/);
+});
+
+test("regressão: imagem gerada (result base64) aparece no chat, não só a mensagem", () => {
+  const b64 = "iVBORw0KGgo" + "A".repeat(200);
+  const html = T.itemHtml({ type: "imageGeneration", id: "img1", status: "completed",
+    result: b64, revisedPrompt: "um gato astronauta", savedPath: "/home/u/.codex/generated_images/img1.png" });
+  assert.match(html, /<img class="gen-img"[^>]*src="data:image\/png;base64,iVBORw0KGgo/);
+  assert.match(html, /Imagem gerada/);
+  assert.match(html, /um gato astronauta/);
+  assert.doesNotMatch(html, /<details><summary>imageGeneration/);
+});
+
+test("regressão: imagem gerada só com savedPath usa /api/file com token", () => {
+  const html = T.itemHtml({ type: "imageGeneration", id: "img2", status: "completed",
+    result: "", savedPath: "/home/u/.codex/generated_images/img2.png" });
+  assert.match(html, /<img class="gen-img"[^>]*src="\/api\/file\?path=%2Fhome%2Fu%2F\.codex%2Fgenerated_images%2Fimg2\.png&amp;token=/);
+});
+
+test("regressão: imagem gerada em andamento e falha mostram estado, sem img quebrada", () => {
+  const loading = T.itemHtml({ type: "imageGeneration", id: "img3", status: "inProgress", result: "" });
+  assert.match(loading, /Gerando imagem/);
+  assert.doesNotMatch(loading, /<img/);
+  const failed = T.itemHtml({ type: "imageGeneration", id: "img4", status: "failed",
+    failure: { message: "conteúdo recusado" } });
+  assert.match(failed, /falhou: conteúdo recusado/);
+  assert.doesNotMatch(failed, /<img/);
+});
+
+test("regressão: imageView renderiza a imagem do caminho", () => {
+  const html = T.itemHtml({ type: "imageView", id: "v1", path: "/home/u/projeto/foto.png" });
+  assert.match(html, /<img class="gen-img"[^>]*\/api\/file\?path=%2Fhome%2Fu%2Fprojeto%2Ffoto\.png/);
+});
+
+test("regressão: servidor serve imagens geradas e do cwd, só imagem", () => {
+  assert.match(serverSource, /generated_images/);
+  assert.match(serverSource, /allowedRoots\.some/);
+  assert.match(serverSource, /isImage/);
 });
