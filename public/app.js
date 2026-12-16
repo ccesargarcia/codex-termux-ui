@@ -42,6 +42,7 @@ const activeTurns = new Map(); // threadId -> turnId (turno em segundo plano)
 let openThreadSeq = 0;
 let threadsCursor = null;
 let threads = [];
+let showArchived = false; // aba ativa da lista: conversas ou arquivadas
 const items = new Map(); // itemId -> {data, el}
 let tempUserEl = null;
 let pendingAttachments = []; // {file, url}
@@ -311,7 +312,7 @@ function threadTitle(t) { return t.name || t.preview || t.id.slice(0, 8); }
 function renderThreadList() {
   const q = els.threadSearch.value.trim().toLowerCase();
   const list = threads.filter((t) => !q || threadTitle(t).toLowerCase().includes(q) || (t.cwd || "").toLowerCase().includes(q));
-  els.threadList.innerHTML = list.length ? "" : `<div class="muted small" style="padding:8px">Nenhuma conversa encontrada.</div>`;
+  els.threadList.innerHTML = list.length ? "" : `<div class="muted small" style="padding:8px">${showArchived ? "Nenhuma conversa arquivada." : "Nenhuma conversa encontrada."}</div>`;
   for (const t of list) {
     const row = document.createElement("div");
     row.className = "thread-row";
@@ -339,13 +340,15 @@ function renderThreadList() {
   }
 }
 
-function threadMenuActions() {
+function threadMenuActions(archived = showArchived) {
   return [
     { id: "open", label: "Abrir" },
     { id: "rename", label: "Renomear…" },
     { id: "fork", label: "Duplicar (fork)" },
     { id: "copyId", label: "Copiar ID" },
-    { id: "archive", label: "Arquivar", danger: true },
+    archived
+      ? { id: "unarchive", label: "Desarquivar" }
+      : { id: "archive", label: "Arquivar", danger: true },
   ];
 }
 
@@ -380,9 +383,14 @@ async function forkThreadById(id) {
   banner("Fork criado: você está na cópia, o histórico original ficou intacto.", true);
 }
 async function archiveThreadById(id) {
-  if (!confirm("Arquivar esta conversa? Ela sai da lista (dá para desarquivar pelo CLI).")) return;
+  if (!confirm("Arquivar esta conversa? Ela sai desta lista e fica na aba Arquivadas, onde dá para desarquivar.")) return;
   await rpc("thread/archive", { threadId: id });
   if (id === currentThreadId) newThread();
+  refreshThreads().catch(() => {});
+}
+async function unarchiveThreadById(id) {
+  await rpc("thread/unarchive", { threadId: id });
+  banner("Conversa desarquivada: ela voltou para a lista de conversas.", true);
   refreshThreads().catch(() => {});
 }
 document.addEventListener("click", (event) => {
@@ -397,6 +405,7 @@ document.addEventListener("click", (event) => {
       else if (action === "fork") await forkThreadById(thread.id);
       else if (action === "copyId") { await navigator.clipboard.writeText(thread.id); banner("ID da conversa copiado.", true); }
       else if (action === "archive") await archiveThreadById(thread.id);
+      else if (action === "unarchive") await unarchiveThreadById(thread.id);
     })().catch(showError);
     return;
   }
@@ -407,7 +416,7 @@ els.threadList.addEventListener("scroll", closeThreadMenu, { passive: true });
 
 async function refreshThreads() {
   const result = await rpc("thread/list", {
-    limit: 60, sortKey: "updated_at",
+    limit: 60, sortKey: "updated_at", archived: showArchived,
     sourceKinds: ["cli", "vscode", "appServer", "exec"],
   });
   threads = result.data || [];
@@ -419,7 +428,7 @@ $("moreThreadsBtn").onclick = async () => {
   if (!threadsCursor) return;
   try {
     const result = await rpc("thread/list", {
-      limit: 60, sortKey: "updated_at", cursor: threadsCursor,
+      limit: 60, sortKey: "updated_at", cursor: threadsCursor, archived: showArchived,
       sourceKinds: ["cli", "vscode", "appServer", "exec"],
     });
     const known = new Set(threads.map((t) => t.id));
@@ -429,6 +438,16 @@ $("moreThreadsBtn").onclick = async () => {
     renderThreadList();
   } catch (err) { showError(err); }
 };
+function setShowArchived(value) {
+  if (showArchived === value) return;
+  showArchived = value;
+  $("threadsTabActive")?.classList.toggle("active", !value);
+  $("threadsTabArchived")?.classList.toggle("active", value);
+  threadsCursor = null;
+  refreshThreads().catch(showError);
+}
+$("threadsTabActive")?.addEventListener("click", () => setShowArchived(false));
+$("threadsTabArchived")?.addEventListener("click", () => setShowArchived(true));
 function overridesForThread() {
   const o = {};
   if (settings.model) o.model = settings.model;
@@ -752,7 +771,7 @@ function onNotification(msg) {
     case "account/rateLimits/updated":
       refreshUsage().catch(() => {});
       break;
-    case "thread/started": case "thread/name/updated": case "thread/archived":
+    case "thread/started": case "thread/name/updated": case "thread/archived": case "thread/unarchived":
       refreshThreads().catch(() => {});
       break;
     case "serverRequest/resolved":
