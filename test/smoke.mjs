@@ -157,7 +157,7 @@ try {
   await api("/api/terminal/input", { method: "POST", body: JSON.stringify({ data: "echo terminal-ok-123\n" }) });
   let termSeen = false;
   for (let i = 0; i < 50 && !termSeen; i++) {
-    termSeen = events.some((e) => e.kind === "terminal" && String(e.data).includes("terminal-ok-123"));
+    termSeen = events.some((e) => e.kind === "terminal" && Buffer.from(String(e.data), "base64").toString().includes("terminal-ok-123"));
     if (!termSeen) await new Promise((r) => setTimeout(r, 100));
   }
   assert(termSeen, "saída do terminal chega pela SSE");
