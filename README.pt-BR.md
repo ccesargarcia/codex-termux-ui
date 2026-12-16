@@ -22,6 +22,8 @@ mesma interface JSON-RPC que alimenta a extensão do VS Code — então você te
 
 Zero dependências: só Node ≥ 18. Nenhum túnel público é criado.
 
+
+![Codex Termux UI — demo com dados fictícios](docs/screenshot.png)
 ## Instalar no Termux
 
 Pré-requisitos: Node e o Codex CLI funcionando (`codex --version`, `codex login`).
