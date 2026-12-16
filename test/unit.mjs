@@ -74,7 +74,7 @@ sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(
-  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText, itemHtml, generatedImageSrc, imageDownloadName, threadMenuActions, commandOpenState, commandToggles,
+  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText, itemHtml, generatedImageSrc, imageDownloadName, threadMenuActions, commandOpenState, commandToggles, stripAnsi,
     fmtNum, fmtWindow, fmtReset, parseSnippets, diffHtml, userText, respond, settings };`,
   sandbox,
 );
@@ -336,4 +336,13 @@ test("detecção de atualização: servidor compara mtimes e UI sugere restart",
   assert.match(appSource, /checkForUpdate/);
   assert.match(appSource, /updateAvailable/);
   assert.match(cssSource, /#updateBar\[hidden\] \{ display: none; \}/);
+});
+
+test("terminal integrado: stripAnsi limpa códigos e endpoints existem", () => {
+  assert.equal(T.stripAnsi("\x1b[31mvermelho\x1b[0m\r\nok"), "vermelho\r\nok");
+  assert.match(serverSource, /\/api\/terminal\/start/);
+  assert.match(serverSource, /\/api\/terminal\/input/);
+  assert.match(serverSource, /id="termPanel"/);
+  assert.match(appSource, /appendTerminal/);
+  assert.match(cssSource, /#termOutput/);
 });
