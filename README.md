@@ -53,13 +53,13 @@ version and offers a one-click restart, no need to kill the process.
 
 ### Option 2 — release tarball
 
-Download the `.tar.gz` from the
+Download the source `.tar.gz` from the
 [latest release](https://github.com/ccesargarcia/codex-termux-ui/releases),
 then:
 
 ```bash
-tar -xzf codex-termux-ui.tar.gz
-cd codex-termux-ui
+tar -xzf codex-termux-ui-*.tar.gz
+cd codex-termux-ui-*
 bash install.sh
 ```
 
