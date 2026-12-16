@@ -166,6 +166,16 @@ function generatedImageSrc(item) {
   return "";
 }
 
+const commandToggles = new Map();
+function commandOpenState(item) {
+  if (commandToggles.has(item.id)) return commandToggles.get(item.id);
+  return item.status === "inProgress";
+}
+document.addEventListener("toggle", (event) => {
+  const details = event.target.closest?.(".cmd-details");
+  if (details?.dataset?.itemId) commandToggles.set(details.dataset.itemId, details.open);
+}, true);
+
 function itemHtml(item) {
   switch (item.type) {
     case "userMessage": {
@@ -185,11 +195,15 @@ function itemHtml(item) {
     }
     case "commandExecution": {
       const out = item.aggregatedOutput || item._streamedOutput || "";
+      const firstLine = String(item.command || "").split("\n")[0];
+      const open = commandOpenState(item);
       return `<div class="card">
-        <div class="card-head"><span class="kind">Comando</span><span class="status">${esc(statusLabel(item))}</span></div>
-        <div class="cmd">$ ${esc(item.command)}</div>
-        <div class="muted small">${esc(item.cwd || "")}</div>
-        ${out ? `<details ${item.status === "inProgress" ? "open" : ""}><summary>Saída</summary><pre>${esc(out)}</pre></details>` : ""}
+        <details class="cmd-details" data-item-id="${esc(item.id || "")}" ${open ? "open" : ""}>
+          <summary><span class="kind">Comando</span> <span class="cmd-summary">$ ${esc(firstLine)}</span> <span class="status">${esc(statusLabel(item))}</span></summary>
+          <div class="cmd">$ ${esc(item.command)}</div>
+          <div class="muted small">${esc(item.cwd || "")}</div>
+          ${out ? `<pre>${esc(out)}</pre>` : ""}
+        </details>
       </div>`;
     }
     case "fileChange":
