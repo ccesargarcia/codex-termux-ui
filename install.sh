@@ -13,8 +13,8 @@ command -v codex >/dev/null || echo "Aviso: 'codex' não está no PATH. A UI vai
 
 rm -rf "$DEST/public"
 mkdir -p "$DEST/public" "$BIN_DIR"
-cp "$SRC/server.mjs" "$SRC/package.json" "$SRC/README.md" "$DEST/"
-cp "$SRC"/public/* "$DEST/public/"
+cp "$SRC/server.mjs" "$SRC/package.json" "$SRC/README.md" "$SRC/terminal-pty.py" "$DEST/"
+cp -r "$SRC"/public/. "$DEST/public/"
 
 cat > "$BIN_DIR/codex-ui" <<'EOF'
 #!/usr/bin/env bash
