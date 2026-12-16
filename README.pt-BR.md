@@ -13,6 +13,11 @@ mesma interface JSON-RPC que alimenta a extensão do VS Code — então você te
 - temas (automático/claro/escuro/meia-noite/papel/floresta/uva) e syntax highlight no prompt (blocos de código, `código`, @arquivo, $skill, /comando) e nos blocos das respostas;
 - painel de uso e créditos (📊: janelas de limite com % e renovação, saldo de créditos, resets disponíveis, tokens totais/diários e uso da conversa atual);
 - painel git (⎇: branch, arquivos alterados, stat e diff);
+- **terminal integrado** (`>_`, estilo VS Code): xterm.js com PTY de verdade
+  (via python3, se houver; sem ele, modo reduzido), resize, cores e
+  programas interativos;
+- imagens geradas pelo Codex exibidas no chat, com visualizador em tela
+  cheia e download nativo; cards de comando colapsáveis;
 - fila de prompts enquanto um turno roda, projetos recentes, skills clicáveis, status dos servidores MCP e renomear/fork/arquivar conversa, com aba Arquivadas para desarquivar;
 - notificação ao concluir turno / pedir aprovação (🔔 nas configurações, só com a aba em segundo plano; título da aba + vibração como reforço);
 - ditado por voz em pt-BR (🎤, Web Speech API do navegador; texto entra ao vivo no composer);
@@ -20,7 +25,8 @@ mesma interface JSON-RPC que alimenta a extensão do VS Code — então você te
 - anexo de imagens (📎, colar da área de transferência ou arrastar; até 4 por mensagem, 12 MB cada), enviadas ao Codex como `localImage`;
 - sem selecionar nada, vale o seu `~/.codex/config.toml` e o login que você já usa no CLI.
 
-Zero dependências: só Node ≥ 18. Nenhum túnel público é criado.
+Zero dependências npm: só Node ≥ 18 (xterm.js vendorizado; python3 é
+opcional, para o PTY do terminal). Nenhum túnel público é criado.
 
 
 ![Codex Termux UI — demo com dados fictícios](docs/screenshot.png)
