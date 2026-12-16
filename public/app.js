@@ -313,15 +313,98 @@ function renderThreadList() {
   const list = threads.filter((t) => !q || threadTitle(t).toLowerCase().includes(q) || (t.cwd || "").toLowerCase().includes(q));
   els.threadList.innerHTML = list.length ? "" : `<div class="muted small" style="padding:8px">Nenhuma conversa encontrada.</div>`;
   for (const t of list) {
+    const row = document.createElement("div");
+    row.className = "thread-row";
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "thread-item" + (t.id === currentThreadId ? " active" : "");
     const when = t.updatedAt ? new Date(t.updatedAt * 1000).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
     btn.innerHTML = `<div class="t">${esc(threadTitle(t))}</div><div class="m">${esc((t.cwd || "").split("/").pop())} · ${esc(when)} · ${esc(t.source || "")}</div>`;
     btn.onclick = () => openThread(t.id).catch(showError);
-    els.threadList.appendChild(btn);
+    btn.oncontextmenu = (event) => { event.preventDefault(); openThreadMenu(t, event.clientX, event.clientY); };
+    const menuBtn = document.createElement("button");
+    menuBtn.type = "button";
+    menuBtn.className = "thread-menu-btn";
+    menuBtn.textContent = "⋮";
+    menuBtn.title = "Opções da conversa";
+    menuBtn.setAttribute("aria-label", `Opções de ${threadTitle(t)}`);
+    menuBtn.onclick = (event) => {
+      event.stopPropagation();
+      const r = menuBtn.getBoundingClientRect();
+      openThreadMenu(t, r.right, r.bottom);
+    };
+    row.appendChild(btn);
+    row.appendChild(menuBtn);
+    els.threadList.appendChild(row);
   }
 }
+
+function threadMenuActions() {
+  return [
+    { id: "open", label: "Abrir" },
+    { id: "rename", label: "Renomear…" },
+    { id: "fork", label: "Duplicar (fork)" },
+    { id: "copyId", label: "Copiar ID" },
+    { id: "archive", label: "Arquivar", danger: true },
+  ];
+}
+
+let threadMenuTarget = null;
+function openThreadMenu(thread, x, y) {
+  threadMenuTarget = thread;
+  const menu = document.getElementById("threadMenu");
+  if (!menu) return;
+  menu.innerHTML = threadMenuActions().map((a) =>
+    `<button type="button" class="thread-menu-item${a.danger ? " danger" : ""}" data-action="${a.id}">${esc(a.label)}</button>`).join("");
+  menu.hidden = false;
+  const w = 200, h = menu.offsetHeight || 190;
+  menu.style.left = `${Math.max(8, Math.min(x, innerWidth - w - 8))}px`;
+  menu.style.top = `${Math.max(8, Math.min(y, innerHeight - h - 8))}px`;
+  menu.querySelector(".thread-menu-item")?.focus();
+}
+function closeThreadMenu() {
+  const menu = document.getElementById("threadMenu");
+  if (menu) menu.hidden = true;
+  threadMenuTarget = null;
+}
+async function renameThreadById(id, currentName) {
+  const name = prompt("Nome da conversa:", currentName || "");
+  if (!name?.trim()) return;
+  await rpc("thread/name/set", { threadId: id, name: name.trim() });
+  if (id === currentThreadId) els.threadTitle.textContent = name.trim();
+  refreshThreads().catch(() => {});
+}
+async function forkThreadById(id) {
+  const result = await rpc("thread/fork", { threadId: id, ...overridesForThread() });
+  await openThread(result.thread.id);
+  banner("Fork criado: você está na cópia, o histórico original ficou intacto.", true);
+}
+async function archiveThreadById(id) {
+  if (!confirm("Arquivar esta conversa? Ela sai da lista (dá para desarquivar pelo CLI).")) return;
+  await rpc("thread/archive", { threadId: id });
+  if (id === currentThreadId) newThread();
+  refreshThreads().catch(() => {});
+}
+document.addEventListener("click", (event) => {
+  const item = event.target.closest?.(".thread-menu-item");
+  if (item && threadMenuTarget) {
+    const thread = threadMenuTarget;
+    closeThreadMenu();
+    const action = item.dataset.action;
+    (async () => {
+      if (action === "open") await openThread(thread.id);
+      else if (action === "rename") await renameThreadById(thread.id, threadTitle(thread));
+      else if (action === "fork") await forkThreadById(thread.id);
+      else if (action === "copyId") { await navigator.clipboard.writeText(thread.id); banner("ID da conversa copiado.", true); }
+      else if (action === "archive") await archiveThreadById(thread.id);
+    })().catch(showError);
+    return;
+  }
+  if (!event.target.closest?.("#threadMenu")) closeThreadMenu();
+});
+addEventListener("resize", closeThreadMenu);
+els.threadList.addEventListener("scroll", closeThreadMenu, { passive: true });
+
 async function refreshThreads() {
   const result = await rpc("thread/list", {
     limit: 60, sortKey: "updated_at",
@@ -1331,32 +1414,17 @@ async function loadSkillsAndMcp() {
   }
   if (ok) skillsMcpLoadedFor = settings.cwd;
 }
-$("renameThreadBtn").onclick = async () => {
+$("renameThreadBtn").onclick = () => {
   if (!currentThreadId) return banner("Abra ou crie uma conversa primeiro.", true);
-  const name = prompt("Nome da conversa:", els.threadTitle.textContent);
-  if (!name?.trim()) return;
-  try {
-    await rpc("thread/name/set", { threadId: currentThreadId, name: name.trim() });
-    els.threadTitle.textContent = name.trim();
-    refreshThreads().catch(() => {});
-  } catch (err) { showError(err); }
+  renameThreadById(currentThreadId, els.threadTitle.textContent).catch(showError);
 };
-$("forkThreadBtn").onclick = async () => {
+$("forkThreadBtn").onclick = () => {
   if (!currentThreadId) return banner("Abra ou crie uma conversa primeiro.", true);
-  try {
-    const result = await rpc("thread/fork", { threadId: currentThreadId, ...overridesForThread() });
-    await openThread(result.thread.id);
-    banner("Fork criado: você está na cópia, o histórico original ficou intacto.", true);
-  } catch (err) { showError(err); }
+  forkThreadById(currentThreadId).catch(showError);
 };
-$("archiveThreadBtn").onclick = async () => {
+$("archiveThreadBtn").onclick = () => {
   if (!currentThreadId) return banner("Abra ou crie uma conversa primeiro.", true);
-  if (!confirm("Arquivar esta conversa? Ela sai da lista (dá para desarquivar pelo CLI).")) return;
-  try {
-    await rpc("thread/archive", { threadId: currentThreadId });
-    newThread();
-    refreshThreads().catch(() => {});
-  } catch (err) { showError(err); }
+  archiveThreadById(currentThreadId).catch(showError);
 };
 
 
@@ -1556,6 +1624,7 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     if (els.settings.hidden) $("settingsBtn").click();
   } else if (event.key === "Escape") {
+    if (!document.getElementById("threadMenu")?.hidden) { closeThreadMenu(); return; }
     if (!document.getElementById("imageModal")?.hidden) { closeImageModal(); return; }
     for (const p of [els.settings, els.usagePanel, els.gitPanel]) p.hidden = true;
     els.snippetBar.hidden = true;
