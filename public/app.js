@@ -927,13 +927,50 @@ function stripAnsi(text) {
 }
 let terminalStarted = false;
 function appendTerminal(data) {
+  const bytes = Uint8Array.from(atob(data || ""), (c) => c.charCodeAt(0));
+  if (term) { term.write(bytes); return; }
   const out = document.getElementById("termOutput");
   if (!out) return;
-  out.textContent = (out.textContent + stripAnsi(data)).slice(-60_000);
+  out.hidden = false;
+  out.textContent = (out.textContent + stripAnsi(new TextDecoder().decode(bytes))).slice(-60_000);
   out.scrollTop = out.scrollHeight;
 }
+let term = null;
+let termFit = null;
+function initXterm() {
+  if (term || typeof Terminal === "undefined") return;
+  term = new Terminal({
+    cursorBlink: true, fontSize: 13, scrollback: 5000,
+    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+    theme: { background: "#0a0e14", foreground: "#c9d1d9" },
+  });
+  if (typeof FitAddon !== "undefined") {
+    termFit = new FitAddon.FitAddon();
+    term.loadAddon(termFit);
+  }
+  term.open(document.getElementById("termContainer"));
+  termFit?.fit();
+  let pending = "";
+  let timer = null;
+  term.onData((data) => {
+    pending += data;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      const chunk = pending; pending = "";
+      api("/api/terminal/input", { method: "POST", body: JSON.stringify({ data: chunk }) }).catch(showError);
+    }, 10);
+  });
+  term.onResize(({ cols, rows }) => {
+    api("/api/terminal/resize", { method: "POST", body: JSON.stringify({ cols, rows }) }).catch(() => {});
+  });
+  new ResizeObserver(() => { try { termFit?.fit(); } catch { /* painel oculto */ } })
+    .observe(document.getElementById("termContainer"));
+}
 async function startTerminal() {
-  const data = await api("/api/terminal/start", { method: "POST", body: JSON.stringify({ cwd: settings.cwd }) });
+  initXterm();
+  termFit?.fit();
+  const data = await api("/api/terminal/start", { method: "POST",
+    body: JSON.stringify({ cwd: settings.cwd, cols: term?.cols || 100, rows: term?.rows || 28 }) });
   terminalStarted = true;
   document.getElementById("termCwd").textContent = data.cwd;
 }
@@ -942,7 +979,8 @@ $("termBtn").onclick = async () => {
   panel.hidden = !panel.hidden;
   if (!panel.hidden) {
     if (!terminalStarted) { try { await startTerminal(); } catch (err) { showError(err); } }
-    document.getElementById("termInput").focus();
+    initXterm();
+    setTimeout(() => { try { termFit?.fit(); } catch { /* noop */ } term?.focus(); }, 50);
   }
 };
 const termHistory = [];
@@ -971,8 +1009,9 @@ $("termInput").addEventListener("keydown", (event) => {
 });
 $("termInterruptBtn").onclick = () =>
   api("/api/terminal/input", { method: "POST", body: JSON.stringify({ data: "\x03" }) }).catch(showError);
-$("termClearBtn").onclick = () => { document.getElementById("termOutput").textContent = ""; };
+$("termClearBtn").onclick = () => { term?.clear(); document.getElementById("termOutput").textContent = ""; };
 $("termRestartBtn").onclick = async () => {
+  term?.reset();
   document.getElementById("termOutput").textContent = "";
   try { await startTerminal(); } catch (err) { showError(err); }
 };
