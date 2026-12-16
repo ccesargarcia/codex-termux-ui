@@ -17,7 +17,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "1.3.1";
+const VERSION = "1.4.0";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -295,7 +295,7 @@ const INDEX_HTML = `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
-<link rel="stylesheet" href="/styles.css?v=1.3.0">
+<link rel="stylesheet" href="/styles.css?v=1.4.0">
 </head>
 <body>
 <div id="app">
@@ -422,7 +422,15 @@ const INDEX_HTML = `<!doctype html>
     <div id="composerHint" class="muted small"></div>
   </main>
 </div>
-<script src="/app.js?v=1.3.0"></script>
+<script src="/app.js?v=1.4.0"></script>
+<div id="imageModal" hidden role="dialog" aria-modal="true" aria-label="Imagem ampliada">
+  <div class="image-modal-bar">
+    <span id="imageModalName" class="muted small"></span>
+    <a id="imageDownload" class="btn primary" href="#" download>⬇ Baixar</a>
+    <button id="imageModalClose" class="btn" type="button" aria-label="Fechar">✕</button>
+  </div>
+  <img id="imageModalImg" alt="imagem ampliada">
+</div>
 </body>
 </html>`;
 
