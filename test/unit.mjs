@@ -66,12 +66,14 @@ const sandbox = {
   EventSource: class { },
   prompt: () => null,
   confirm: () => false,
+  addEventListener() {},
+  innerWidth: 1200, innerHeight: 800,
 };
 sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(
-  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText, itemHtml, generatedImageSrc, imageDownloadName,
+  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText, itemHtml, generatedImageSrc, imageDownloadName, threadMenuActions,
     fmtNum, fmtWindow, fmtReset, parseSnippets, diffHtml, userText, respond, settings };`,
   sandbox,
 );
@@ -277,4 +279,18 @@ test("modal de imagem: clique abre, baixar é link download, Esc fecha", () => {
   assert.match(serverSource, /id="imageDownload"[^>]*download/);
   assert.match(cssSource, /#imageModal \{[^}]*position: fixed/);
   assert.match(cssSource, /#imageModal\[hidden\] \{ display: none; \}/);
+});
+
+test("menu de contexto da conversa: ações esperadas", () => {
+  assert.equal(T.threadMenuActions().map((a) => a.id).join(","),
+    "open,rename,fork,copyId,archive");
+});
+
+test("menu de contexto: botão ⋮, clique direito e arquivar qualquer conversa", () => {
+  assert.match(appSource, /thread-menu-btn/);
+  assert.match(appSource, /oncontextmenu.*openThreadMenu/s);
+  assert.match(appSource, /archiveThreadById\(thread\.id\)/);
+  assert.match(appSource, /if \(id === currentThreadId\) newThread\(\);/);
+  assert.match(serverSource, /id="threadMenu"/);
+  assert.match(cssSource, /#threadMenu \{[^}]*position: fixed/);
 });
