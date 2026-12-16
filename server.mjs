@@ -17,7 +17,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "1.8.0";
+const VERSION = "1.9.0";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -295,7 +295,7 @@ const INDEX_HTML = `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
-<link rel="stylesheet" href="/styles.css?v=1.8.0">
+<link rel="stylesheet" href="/styles.css?v=1.9.0">
 </head>
 <body>
 <div id="app">
@@ -328,6 +328,7 @@ const INDEX_HTML = `<!doctype html>
       <span id="statusDot" class="dot idle" title="Status"></span>
       <button id="usageChip" class="btn ghost small" type="button" title="Uso e créditos">📊 uso</button>
       <button id="gitBtn" class="icon-btn" type="button" aria-label="Git e diff" title="Git e diff">⎇</button>
+      <button id="termBtn" class="icon-btn" type="button" aria-label="Terminal integrado" title="Terminal integrado">&gt;_</button>
       <button id="settingsBtn" class="icon-btn" type="button" aria-label="Configurações">⚙</button>
     </header>
     <section id="settingsPanel" hidden>
@@ -404,6 +405,14 @@ const INDEX_HTML = `<!doctype html>
     </section>
     <section id="usagePanel" class="panel" hidden></section>
     <section id="gitPanel" class="panel" hidden></section>
+    <section id="termPanel" class="panel" hidden>
+      <div class="term-head"><span class="kind">Terminal</span><span id="termCwd" class="muted small"></span>
+        <button id="termInterruptBtn" class="btn ghost small" type="button" title="Ctrl+C">Ctrl+C</button>
+        <button id="termClearBtn" class="btn ghost small" type="button">Limpar</button>
+        <button id="termRestartBtn" class="btn ghost small" type="button">Reiniciar shell</button></div>
+      <pre id="termOutput" aria-live="polite"></pre>
+      <form id="termForm"><span class="term-prompt">$</span><input id="termInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="comando… (Enter executa, ↑ histórico)"></form>
+    </section>
     <div id="banner" hidden></div>
     <div id="updateBar" hidden><span>🔄 Nova versão da UI instalada.</span><button id="updateRestartBtn" class="btn primary small" type="button">Reiniciar agora</button><button id="updateDismissBtn" class="btn ghost small" type="button">Depois</button></div>
     <section id="transcript" aria-live="polite"></section>
@@ -428,7 +437,7 @@ const INDEX_HTML = `<!doctype html>
     <div id="composerHint" class="muted small"></div>
   </main>
 </div>
-<script src="/app.js?v=1.8.0"></script>
+<script src="/app.js?v=1.9.0"></script>
 <div id="threadMenu" hidden role="menu" aria-label="Opções da conversa"></div>
 <div id="imageModal" hidden role="dialog" aria-modal="true" aria-label="Imagem ampliada">
   <div class="image-modal-bar">
@@ -632,6 +641,49 @@ function gitBranch(dir) {
   return null;
 }
 
+
+// Terminal integrado: shell do usuário com saída via SSE. Sem dependências:
+// usa `script` (util-linux) para alocar um PTY quando disponível; senão, pipes.
+const terminal = {
+  proc: null, cwd: null,
+  start(cwd) {
+    this.stop();
+    const shell = process.env.SHELL || "bash";
+    const dir = cwd && existsSync(cwd) ? cwd : args.cwd;
+    this.cwd = dir;
+    let proc;
+    try {
+      proc = spawn("script", ["-q", "-c", shell, "/dev/null"], { cwd: dir, env: { ...process.env, TERM: "xterm-256color" }, stdio: ["pipe", "pipe", "pipe"] });
+    } catch {
+      proc = spawn(shell, [], { cwd: dir, env: process.env, stdio: ["pipe", "pipe", "pipe"] });
+    }
+    this.proc = proc;
+    const emit = (chunk) => bridge.emit({ kind: "terminal", data: chunk.toString() });
+    proc.stdout.on("data", emit);
+    proc.stderr.on("data", emit);
+    proc.on("error", (err) => {
+      // script ausente: cai para shell com pipes
+      if (this.proc !== proc) return;
+      const fallback = spawn(shell, [], { cwd: dir, env: process.env, stdio: ["pipe", "pipe", "pipe"] });
+      this.proc = fallback;
+      fallback.stdout.on("data", emit);
+      fallback.stderr.on("data", emit);
+      fallback.on("exit", (code) => bridge.emit({ kind: "terminal", data: `\r\n[shell encerrado: ${code}]\r\n` }));
+    });
+    proc.on("exit", (code) => {
+      if (this.proc === proc) bridge.emit({ kind: "terminal", data: `\r\n[shell encerrado: ${code}]\r\n` });
+    });
+    return { cwd: dir, shell };
+  },
+  input(data) {
+    if (!this.proc?.stdin.writable) throw new Error("Terminal não está rodando. Abra o painel para iniciar.");
+    this.proc.stdin.write(data);
+  },
+  stop() {
+    if (this.proc) { try { this.proc.kill(); } catch { /* noop */ } this.proc = null; }
+  },
+};
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   try {
@@ -744,6 +796,19 @@ const server = http.createServer(async (req, res) => {
         }, 150);
         return;
       }
+      if (req.method === "POST" && url.pathname === "/api/terminal/start") {
+        const { cwd } = await readBody(req).catch(() => ({}));
+        return sendJson(res, 200, terminal.start(cwd ? resolve(String(cwd).replace(/^~(?=$|\/)/, homedir())) : null));
+      }
+      if (req.method === "POST" && url.pathname === "/api/terminal/input") {
+        const { data } = await readBody(req);
+        terminal.input(String(data ?? ""));
+        return sendJson(res, 200, { ok: true });
+      }
+      if (req.method === "POST" && url.pathname === "/api/terminal/stop") {
+        terminal.stop();
+        return sendJson(res, 200, { ok: true });
+      }
       return sendJson(res, 404, { error: "Rota não encontrada." });
     }
 
@@ -797,5 +862,5 @@ server.listen(args.port, args.host, () => {
 });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.on(signal, () => { bridge.shutdown(); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 1500).unref(); });
+  process.on(signal, () => { terminal.stop(); bridge.shutdown(); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 1500).unref(); });
 }
