@@ -15,7 +15,8 @@ already use in the CLI.
 ## Features
 
 - Conversation list (same threads as the CLI) with resume, rename, fork,
-  archive/unarchive with an archived tab, search and pagination
+  pin-to-top (📌 Pinned / Recent sections), archive/unarchive with an
+  archived tab, search and pagination
 - Streaming replies, live command output, file diffs, turn plan
 - **On-screen approvals** (commands, file changes, extra permissions,
   questions from Codex) with sticky action buttons
@@ -26,7 +27,8 @@ already use in the CLI.
 - Git panel (branch, changed files, stat, full diff)
 - **Integrated terminal** (`>_`): VS Code-style xterm.js with a real PTY
   (via python3 stdlib when available; falls back gracefully without it),
-  resize, colors and interactive programs
+  colors and interactive programs; drag the handle above it to resize
+  (height is saved, double-click restores the default)
 - Generated images rendered inline with a fullscreen viewer and native
   download; collapsible command cards
 - `@file` mentions with fuzzy search, image attachments (paste/drag, up to
@@ -37,6 +39,8 @@ already use in the CLI.
   answer, Ctrl+/ settings, Esc close), editable prompt snippets, export
   conversation as Markdown, completion notifications, keep-screen-awake
 - Recent projects, clickable skills, MCP server status
+- **About panel** (ℹ in the sidebar footer): installed version and the full
+  changelog, also kept in [CHANGELOG.md](CHANGELOG.md)
 
 Zero npm dependencies: Node ≥ 18 only (xterm.js is vendored; python3 is
 optional, for the terminal PTY). No public tunnel is created.

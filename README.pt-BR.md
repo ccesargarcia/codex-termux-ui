@@ -14,11 +14,14 @@ mesma interface JSON-RPC que alimenta a extensão do VS Code — então você te
 - painel de uso e créditos (📊: janelas de limite com % e renovação, saldo de créditos, resets disponíveis, tokens totais/diários e uso da conversa atual);
 - painel git (⎇: branch, arquivos alterados, stat e diff);
 - **terminal integrado** (`>_`, estilo VS Code): xterm.js com PTY de verdade
-  (via python3, se houver; sem ele, modo reduzido), resize, cores e
-  programas interativos;
+  (via python3, se houver; sem ele, modo reduzido), cores e programas
+  interativos; arraste a alça acima dele para redimensionar (altura salva,
+  clique duplo restaura o padrão);
 - imagens geradas pelo Codex exibidas no chat, com visualizador em tela
   cheia e download nativo; cards de comando colapsáveis;
 - fila de prompts enquanto um turno roda, projetos recentes, skills clicáveis, status dos servidores MCP e renomear/fork/arquivar conversa, com aba Arquivadas para desarquivar;
+- conversas fixadas no topo (📌 Fixadas / Recentes, pelo menu ⋮ ou clique direito, salvo no aparelho);
+- painel **Sobre** (ℹ no rodapé do menu lateral) com a versão instalada e o changelog completo, também em [CHANGELOG.md](CHANGELOG.md);
 - notificação ao concluir turno / pedir aprovação (🔔 nas configurações, só com a aba em segundo plano; título da aba + vibração como reforço);
 - ditado por voz em pt-BR (🎤, Web Speech API do navegador; texto entra ao vivo no composer);
 - menção a arquivos com `@` (busca fuzzy no projeto, setas + Enter, igual ao CLI);
@@ -98,7 +101,7 @@ Qualquer outro texto é prompt para o Codex (inclusive `$nome-da-skill`).
 Enter envia, Shift+Enter quebra linha. Com um turno rodando, enviar
 direciona o turno atual (steer) e o botão **Parar** interrompe.
 
-## Limitações desta v1.3
+## Limitações
 
 - Anexos são só imagens; arquivos de texto/código vão por menção `@caminho` no prompt.
 - Ditado depende do navegador expor reconhecimento de voz (Chrome Android/DeX sim); sem suporte, use o microfone do teclado. O áudio é processado pelo serviço de voz do navegador, não pelo Codex.
