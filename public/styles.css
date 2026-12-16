@@ -319,3 +319,17 @@ label > input, label > select { margin-top: 4px; color: var(--text); }
 #imageModalImg { max-width: 100%; max-height: calc(100dvh - 110px); object-fit: contain; border-radius: 10px; }
 .image-modal-bar { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 900px; }
 .image-modal-bar #imageModalName { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #ddd; }
+
+.thread-row { display: flex; align-items: stretch; }
+.thread-row .thread-item { flex: 1; min-width: 0; }
+.thread-menu-btn { border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  padding: 0 8px; font-size: 18px; border-radius: 10px; }
+.thread-menu-btn:hover { background: var(--panel2); color: var(--text); }
+#threadMenu { position: fixed; z-index: 70; width: 200px; background: var(--panel);
+  border: 1px solid var(--border); border-radius: 12px; padding: 6px;
+  box-shadow: 0 12px 32px rgba(0,0,0,.35); display: grid; }
+#threadMenu[hidden] { display: none; }
+.thread-menu-item { text-align: left; border: 0; background: transparent; color: var(--text);
+  padding: 9px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; }
+.thread-menu-item:hover, .thread-menu-item:focus { background: var(--panel2); }
+.thread-menu-item.danger { color: var(--danger, #e5534b); }
