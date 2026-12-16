@@ -309,3 +309,5 @@ label > input, label > select { margin-top: 4px; color: var(--text); }
   .composer-wrap { order: -1; flex: 1 1 100%; }
   #composer .btn { padding: 8px 10px; font-size: 14px; }
 }
+
+.gen-img { max-width: 100%; border-radius: 12px; display: block; margin: 6px 0; }
