@@ -339,3 +339,8 @@ label > input, label > select { margin-top: 4px; color: var(--text); }
   padding: 6px 8px; border-radius: 9px; cursor: pointer; font-size: 13px; }
 .thread-tab:hover { color: var(--text); }
 .thread-tab.active { background: var(--panel2); color: var(--text); font-weight: 600; }
+
+.cmd-details > summary { cursor: pointer; display: flex; gap: 8px; align-items: baseline; }
+.cmd-summary { font-family: ui-monospace, monospace; font-size: 13px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+.cmd-details pre { max-height: 40dvh; overflow: auto; }
