@@ -1,0 +1,744 @@
+#!/usr/bin/env node
+// Codex Termux UI — ponte local, sem dependências, entre o navegador e
+// `codex app-server` (JSON-RPC 2.0 sobre stdio, NDJSON).
+//
+// Segurança por padrão:
+// - escuta só em 127.0.0.1 (use --allow-lan conscientemente para mudar);
+// - exige um token local persistente em todas as rotas /api/*;
+// - só encaminha métodos RPC de uma allowlist (nada de config/write, fs/* etc.);
+// - nenhum túnel público é criado.
+import http from "node:http";
+import { spawn, execFile } from "node:child_process";
+import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync, chmodSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, extname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { randomBytes, timingSafeEqual } from "node:crypto";
+
+const ROOT = dirname(fileURLToPath(import.meta.url));
+const PUBLIC_DIR = join(ROOT, "public");
+const VERSION = "1.3.0";
+
+function parseArgs(argv) {
+  const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    const value = () => {
+      if (i + 1 >= argv.length) { console.error(`Falta o valor de ${a} (use --help)`); process.exit(2); }
+      return argv[++i];
+    };
+    if (a === "--port") args.port = Number(value());
+    else if (a === "--host") args.host = value();
+    else if (a === "--cwd") args.cwd = value();
+    else if (a === "--codex-bin") args.codexBin = value();
+    else if (a === "--allow-lan") args.allowLan = true;
+    else if (a === "--help" || a === "-h") {
+      console.log(`codex-ui ${VERSION}\n\nUso: codex-ui [--port 18924] [--cwd ~/projeto] [--codex-bin codex] [--allow-lan]\n\nAbre uma UI web local para o Codex CLI (via codex app-server).\nPor padrão escuta apenas em 127.0.0.1 e exige o token impresso na URL.`);
+      process.exit(0);
+    } else {
+      console.error(`Argumento desconhecido: ${a} (use --help)`);
+      process.exit(2);
+    }
+  }
+  if (!Number.isInteger(args.port) || args.port < 1 || args.port > 65535) {
+    console.error(`Porta inválida: ${args.port}`); process.exit(2);
+  }
+  args.cwd = resolve(args.cwd.replace(/^~(?=$|\/)/, homedir()));
+  return args;
+}
+
+const args = parseArgs(process.argv.slice(2));
+const LOOPBACK = new Set(["127.0.0.1", "::1", "localhost"]);
+if (!LOOPBACK.has(args.host) && !args.allowLan) {
+  console.error(`Recusando escutar em ${args.host} sem --allow-lan. A UI controla o Codex com acesso aos seus arquivos.`);
+  process.exit(2);
+}
+
+function loadToken() {
+  if (process.env.CODEX_UI_TOKEN) return process.env.CODEX_UI_TOKEN;
+  const dir = join(homedir(), ".config", "codex-termux-ui");
+  const file = join(dir, "token");
+  try {
+    const existing = readFileSync(file, "utf8").trim();
+    if (existing.length >= 24) return existing;
+  } catch { /* cria abaixo */ }
+  const token = randomBytes(24).toString("base64url");
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  writeFileSync(file, token + "\n", { mode: 0o600 });
+  try { chmodSync(file, 0o600); } catch { /* Termux pode ignorar */ }
+  return token;
+}
+const TOKEN = loadToken();
+
+function tokenOk(candidate) {
+  if (!candidate) return false;
+  const a = Buffer.from(String(candidate));
+  const b = Buffer.from(TOKEN);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+
+// ---------------------------------------------------------------------------
+// Cliente JSON-RPC do app-server
+// ---------------------------------------------------------------------------
+const ALLOWED_METHODS = new Set([
+  "thread/list", "thread/start", "thread/resume", "thread/read", "thread/fork",
+  "thread/archive", "thread/unarchive", "thread/name/set", "thread/compact/start",
+  "thread/loaded/list", "turn/start", "turn/steer", "turn/interrupt",
+  "review/start", "model/list", "skills/list", "account/read",
+  "account/rateLimits/read", "account/usage/read", "config/read", "mcpServerStatus/list",
+]);
+
+class CodexBridge {
+  constructor() {
+    this.proc = null;
+    this.nextId = 1;
+    this.pending = new Map();       // id -> {resolve, reject}
+    this.serverRequests = new Map(); // id -> mensagem (aprovações etc.)
+    this.listeners = new Set();      // SSE
+    this.buffer = "";
+    this.ready = null;               // Promise do initialize
+    this.info = null;
+    this.stderrTail = [];
+  }
+
+  emit(event) {
+    const line = `data: ${JSON.stringify(event)}\n\n`;
+    for (const res of this.listeners) {
+      try { res.write(line); } catch { this.listeners.delete(res); }
+    }
+  }
+
+  ensureStarted() {
+    if (this.proc && !this.proc.killed) return this.ready;
+    this.buffer = "";
+    this.stderrTail = [];
+    const proc = spawn(args.codexBin, ["app-server", "--listen", "stdio://"], {
+      cwd: existsSync(args.cwd) ? args.cwd : homedir(),
+      env: process.env,
+      stdio: ["pipe", "pipe", "pipe"],
+    });
+    this.proc = proc;
+
+    proc.stdout.setEncoding("utf8");
+    proc.stdout.on("data", (chunk) => this.onStdout(chunk));
+    proc.stderr.setEncoding("utf8");
+    proc.stderr.on("data", (chunk) => {
+      for (const line of chunk.split("\n")) {
+        if (line.trim()) this.stderrTail.push(line.trim());
+      }
+      this.stderrTail = this.stderrTail.slice(-30);
+    });
+    proc.on("error", (err) => {
+      const message = err.code === "ENOENT"
+        ? `Comando "${args.codexBin}" não encontrado no PATH do Termux. Instale o Codex CLI ou passe --codex-bin /caminho/do/codex.`
+        : `Falha ao iniciar o codex app-server: ${err.message}`;
+      this.failAll(new Error(message));
+      this.emit({ kind: "bridge", status: "error", message });
+      if (this.proc === proc) { this.proc = null; this.ready = null; }
+    });
+    proc.on("exit", (code, signal) => {
+      if (this.proc !== proc) return;
+      this.proc = null;
+      this.ready = null;
+      const tail = this.stderrTail.slice(-5).join("\n");
+      const message = `codex app-server encerrou (code=${code ?? "-"} signal=${signal ?? "-"}).${tail ? `\n${tail}` : ""}`;
+      this.failAll(new Error(message));
+      this.emit({ kind: "bridge", status: "exited", message });
+    });
+
+    this.ready = (async () => {
+      const result = await this.rawRequest("initialize", {
+        clientInfo: { name: "codex_termux_ui", title: "Codex Termux UI", version: VERSION },
+        capabilities: { experimentalApi: true },
+      });
+      this.send({ method: "initialized", params: {} });
+      this.info = result;
+      this.emit({ kind: "bridge", status: "ready", info: result });
+      return result;
+    })();
+    // Evita unhandled rejection se ninguém aguardar; quem chamar request() recebe o erro.
+    this.ready.catch(() => {
+      // Processo vivo mas initialize falhou: limpa para a próxima chamada tentar de novo.
+      if (this.proc === proc) {
+        try { proc.kill(); } catch { /* noop */ }
+        this.proc = null;
+        this.ready = null;
+      }
+    });
+    return this.ready;
+  }
+
+  failAll(err) {
+    for (const { reject } of this.pending.values()) reject(err);
+    this.pending.clear();
+    this.serverRequests.clear();
+  }
+
+  send(obj) {
+    if (!this.proc?.stdin.writable) throw new Error("codex app-server não está rodando.");
+    this.proc.stdin.write(JSON.stringify(obj) + "\n");
+  }
+
+  rawRequest(method, params) {
+    const id = this.nextId++;
+    return new Promise((resolvePromise, rejectPromise) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id);
+        rejectPromise(new Error(`Timeout aguardando resposta de ${method}.`));
+      }, 120_000);
+      this.pending.set(id, {
+        resolve: (v) => { clearTimeout(timer); resolvePromise(v); },
+        reject: (e) => { clearTimeout(timer); rejectPromise(e); },
+      });
+      try {
+        this.send({ method, id, params });
+      } catch (err) {
+        clearTimeout(timer);
+        this.pending.delete(id);
+        rejectPromise(err);
+      }
+    });
+  }
+
+  async request(method, params) {
+    if (!ALLOWED_METHODS.has(method)) {
+      const err = new Error(`Método não permitido nesta UI: ${method}`);
+      err.status = 403;
+      throw err;
+    }
+    await this.ensureStarted();
+    return this.rawRequest(method, params ?? {});
+  }
+
+  respond(id, result, error) {
+    if (!this.serverRequests.has(id)) {
+      const err = new Error("Pedido do servidor já resolvido ou desconhecido.");
+      err.status = 409;
+      throw err;
+    }
+    if (error) this.send({ id, error });
+    else this.send({ id, result });
+    this.serverRequests.delete(id);
+    this.emit({ kind: "serverRequestResolved", id });
+  }
+
+  onStdout(chunk) {
+    this.buffer += chunk;
+    let idx;
+    while ((idx = this.buffer.indexOf("\n")) >= 0) {
+      const line = this.buffer.slice(0, idx).trim();
+      this.buffer = this.buffer.slice(idx + 1);
+      if (!line) continue;
+      let msg;
+      try { msg = JSON.parse(line); } catch { continue; }
+      this.onMessage(msg);
+    }
+  }
+
+  onMessage(msg) {
+    const hasId = msg.id !== undefined && msg.id !== null;
+    if (hasId && msg.method) {
+      // Pedido iniciado pelo servidor: aprovação, pergunta, elicitation...
+      this.serverRequests.set(msg.id, msg);
+      this.emit({ kind: "serverRequest", message: msg });
+      return;
+    }
+    if (hasId && (msg.result !== undefined || msg.error !== undefined)) {
+      const pending = this.pending.get(msg.id);
+      if (pending) {
+        this.pending.delete(msg.id);
+        if (msg.error) {
+          const err = new Error(msg.error.message || JSON.stringify(msg.error));
+          err.rpcError = msg.error;
+          pending.reject(err);
+        } else pending.resolve(msg.result);
+      }
+      return;
+    }
+    if (msg.method) {
+      if (msg.method === "serverRequest/resolved" && msg.params?.requestId !== undefined) {
+        this.serverRequests.delete(msg.params.requestId);
+      }
+      this.emit({ kind: "notification", message: msg });
+    }
+  }
+
+  state() {
+    return {
+      version: VERSION,
+      cwd: args.cwd,
+      codexBin: args.codexBin,
+      running: Boolean(this.proc),
+      info: this.info,
+      pendingServerRequests: [...this.serverRequests.values()],
+      stderrTail: this.stderrTail.slice(-10),
+    };
+  }
+
+  shutdown() {
+    try { this.proc?.stdin.end(); } catch { /* noop */ }
+    try { this.proc?.kill("SIGTERM"); } catch { /* noop */ }
+  }
+}
+
+const bridge = new CodexBridge();
+
+// A página inicial vai embutida para o pacote continuar simples de copiar
+// para o Termux (server.mjs + public/app.js + public/styles.css).
+const INDEX_HTML = `<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e14">
+<title>Codex — Termux UI</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
+<link rel="stylesheet" href="/styles.css?v=1.3.0">
+</head>
+<body>
+<div id="app">
+  <aside id="drawer" aria-label="Conversas">
+    <div class="drawer-head">
+      <strong>Codex</strong>
+      <button id="newThreadBtn" class="btn primary small" type="button">+ Nova</button>
+    </div>
+    <input id="threadSearch" type="search" placeholder="Buscar conversas…" autocomplete="off">
+    <div id="threadList" class="thread-list"></div>
+    <button id="moreThreadsBtn" class="btn ghost small" type="button" hidden>Carregar conversas mais antigas</button>
+    <div class="drawer-foot">
+      <div id="accountInfo" class="muted small"></div>
+      <button id="restartBtn" class="btn ghost small" type="button">Reiniciar app-server</button>
+    </div>
+  </aside>
+  <div id="scrim" hidden></div>
+  <main id="main">
+    <header id="topbar">
+      <button id="menuBtn" class="icon-btn" type="button" aria-label="Abrir conversas">☰</button>
+      <div class="title-wrap">
+        <div id="threadTitle">Nova conversa</div>
+        <div id="cwdLabel" class="muted small"></div>
+      </div>
+      <span id="statusDot" class="dot idle" title="Status"></span>
+      <button id="usageChip" class="btn ghost small" type="button" title="Uso e créditos">📊 uso</button>
+      <button id="gitBtn" class="icon-btn" type="button" aria-label="Git e diff" title="Git e diff">⎇</button>
+      <button id="settingsBtn" class="icon-btn" type="button" aria-label="Configurações">⚙</button>
+    </header>
+    <section id="settingsPanel" hidden>
+      <label>Projeto (cwd)
+        <input id="cwdInput" type="text" spellcheck="false" autocomplete="off">
+      </label>
+      <div id="cwdHint" class="muted small"></div>
+      <div class="settings-grid">
+        <label>Modelo
+          <select id="modelSelect"><option value="">Padrão do config</option></select>
+        </label>
+        <label>Esforço
+          <select id="effortSelect">
+            <option value="">Padrão</option>
+            <option value="minimal">minimal</option>
+            <option value="low">low</option>
+            <option value="medium">medium</option>
+            <option value="high">high</option>
+            <option value="xhigh">xhigh</option>
+          </select>
+        </label>
+        <label>Aprovações
+          <select id="approvalSelect">
+            <option value="">Padrão do config</option>
+            <option value="untrusted">untrusted — perguntar sempre</option>
+            <option value="on-request">on-request — quando pedir</option>
+            <option value="never">never — nunca perguntar</option>
+          </select>
+        </label>
+        <label>Sandbox
+          <select id="sandboxSelect">
+            <option value="">Padrão do config</option>
+            <option value="read-only">read-only</option>
+            <option value="workspace-write">workspace-write</option>
+            <option value="danger-full-access">danger-full-access</option>
+          </select>
+        </label>
+      </div>
+      <label>Tema
+        <select id="themeSelect">
+          <option value="auto">Automático (sistema)</option>
+          <option value="light">Claro</option>
+          <option value="dark">Escuro</option>
+          <option value="midnight">Meia-noite (azul)</option>
+          <option value="paper">Papel (quente)</option>
+          <option value="forest">Floresta (verde)</option>
+          <option value="grape">Uva (roxo)</option>
+        </select>
+      </label>
+      <div id="recentProjects"></div>
+      <div class="settings-actions">
+        <span class="muted small">Conversa atual:</span>
+        <button id="renameThreadBtn" class="btn ghost small" type="button">Renomear</button>
+        <button id="forkThreadBtn" class="btn ghost small" type="button">Fork</button>
+        <button id="archiveThreadBtn" class="btn ghost small" type="button">Arquivar</button>
+        <button id="exportThreadBtn" class="btn ghost small" type="button">Exportar .md</button>
+        <button id="copyLastBtn" class="btn ghost small" type="button">Copiar última resposta</button>
+      </div>
+      <div>
+        <div class="muted small">Skills (toque para inserir $nome no prompt)</div>
+        <div id="skillsList" class="chip-row"><span class="muted small">Abra as configurações para carregar…</span></div>
+      </div>
+      <div>
+        <div class="muted small">Servidores MCP</div>
+        <div id="mcpList" class="chip-row"><span class="muted small">—</span></div>
+      </div>
+      <label>Snippets rápidos (um por linha: nome | texto)
+        <textarea id="snippetsInput" rows="4" spellcheck="false"></textarea>
+      </label>
+      <label class="notify-label"><input id="wakeLockToggle" type="checkbox"> ☀ Manter a tela acesa com a UI aberta</label>
+      <div class="muted small">Atalhos: Ctrl+K buscar conversa · Alt+N nova conversa · Ctrl+. parar turno · Alt+C copiar última resposta · Ctrl+/ configurações · Esc fechar painéis</div>
+      <label class="notify-label"><input id="notifyToggle" type="checkbox"> 🔔 Notificar quando concluir ou pedir aprovação (com a aba em segundo plano)</label>
+      <p class="muted small">Modelo/esforço/aprovação valem já no próximo turno; projeto (cwd) e sandbox valem para a próxima conversa. Sem selecionar, vale o seu ~/.codex/config.toml, igual ao CLI.</p>
+    </section>
+    <section id="usagePanel" class="panel" hidden></section>
+    <section id="gitPanel" class="panel" hidden></section>
+    <div id="banner" hidden></div>
+    <section id="transcript" aria-live="polite"></section>
+    <section id="approvals"></section>
+    <div id="snippetBar" hidden></div>
+    <div id="queueBar" hidden></div>
+    <div id="mentionMenu" hidden></div>
+    <div id="attachments" hidden></div>
+    <form id="composer">
+      <label id="attachBtn" class="icon-btn" for="fileInput" aria-label="Anexar imagem" title="Anexar imagem">📎</label>
+      <input id="fileInput" class="visually-hidden" type="file" accept="image/*" multiple>
+      <button id="micBtn" class="icon-btn" type="button" aria-label="Ditar por voz" aria-pressed="false" title="Ditar por voz (pt-BR)">🎤</button>
+      <button id="snippetBtn" class="icon-btn" type="button" aria-label="Snippets rápidos" title="Snippets rápidos">⚡</button>
+      <div class="composer-wrap">
+        <pre id="promptHighlight" aria-hidden="true"><code></code></pre>
+        <textarea id="promptInput" rows="1" placeholder="Peça algo ao Codex…  (@ arquivo · /help)" autocomplete="off" spellcheck="false"></textarea>
+      </div>
+      <button id="queueBtn" class="btn" type="button" hidden title="Enviar depois que o turno atual concluir">Enfileirar</button>
+      <button id="stopBtn" class="btn danger" type="button" hidden>Parar</button>
+      <button id="sendBtn" class="btn primary" type="submit">Enviar</button>
+    </form>
+    <div id="composerHint" class="muted small"></div>
+  </main>
+</div>
+<script src="/app.js?v=1.3.0"></script>
+</body>
+</html>`;
+
+// Imagens anexadas: salvas localmente e passadas ao Codex como localImage.
+const UPLOAD_DIR = join(homedir(), ".cache", "codex-termux-ui", "uploads");
+const IMAGE_TYPES = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
+function cleanupUploads() {
+  try {
+    mkdirSync(UPLOAD_DIR, { recursive: true, mode: 0o700 });
+    const cutoff = Date.now() - 30 * 24 * 3600 * 1000;
+    for (const name of readdirSync(UPLOAD_DIR)) {
+      const file = join(UPLOAD_DIR, name);
+      try { if (statSync(file).mtimeMs < cutoff) unlinkSync(file); } catch { /* noop */ }
+    }
+  } catch { /* noop */ }
+}
+
+// Busca de arquivos para menção com @ (só dentro do cwd, com token).
+const SKIP_DIRS = new Set([".git", "node_modules", ".next", "dist", "build", "coverage",
+  ".cache", "__pycache__", ".venv", "vendor", "target", ".gradle"]);
+const listFilesCache = new Map();
+function listFiles(cwd, query) {
+  const cacheKey = `${cwd}\0${query}`;
+  const cached = listFilesCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < 3000) return cached.files;
+  const files = listFilesUncached(cwd, query);
+  listFilesCache.set(cacheKey, { at: Date.now(), files });
+  if (listFilesCache.size > 50) listFilesCache.clear();
+  return files;
+}
+function listFilesUncached(cwd, query) {
+  const q = String(query || "").toLowerCase();
+  const found = [];
+  const stack = [{ dir: cwd, rel: "", depth: 0 }];
+  let scanned = 0;
+  while (stack.length && scanned < 4000) {
+    const { dir, rel, depth } = stack.pop();
+    let entries;
+    try { entries = readdirSync(dir, { withFileTypes: true }); } catch { continue; }
+    for (const entry of entries) {
+      if (++scanned > 4000) break;
+      const relPath = rel ? `${rel}/${entry.name}` : entry.name;
+      const isDir = entry.isDirectory();
+      if (isDir && depth < 6 && !SKIP_DIRS.has(entry.name)) {
+        stack.push({ dir: join(dir, entry.name), rel: relPath, depth: depth + 1 });
+      }
+      if (!isDir && !entry.isFile() && !entry.isSymbolicLink()) continue;
+      const base = entry.name.toLowerCase();
+      const relLower = relPath.toLowerCase();
+      let score;
+      if (!q) score = depth;
+      else if (base.startsWith(q)) score = 0;
+      else if (base.includes(q)) score = 1;
+      else if (relLower.includes(q)) score = 2;
+      else {
+        // subsequência (fuzzy): "srvjs" casa "server.mjs"
+        let i = 0;
+        for (const ch of relLower) if (ch === q[i]) i++;
+        if (i < q.length) continue;
+        score = 3;
+      }
+      found.push({ path: relPath, dir: isDir, score, depth });
+    }
+  }
+  found.sort((a, b) => a.score - b.score || a.depth - b.depth
+    || a.path.length - b.path.length || a.path.localeCompare(b.path));
+  return found.slice(0, 30).map(({ path, dir }) => ({ path, dir }));
+}
+
+function gitRun(cwd, gitArgs) {
+  return new Promise((resolvePromise) => {
+    execFile("git", ["-C", cwd, ...gitArgs], { timeout: 10_000, maxBuffer: 16_000_000 },
+      (err, stdout) => resolvePromise(err && !stdout ? null : stdout));
+  });
+}
+async function gitInfo(cwd) {
+  const status = await gitRun(cwd, ["status", "--porcelain=v1", "-b", "-z"]);
+  if (status === null) return { repo: false, cwd };
+  const entries = status.split("\0").filter(Boolean);
+  const branchLine = entries.find((l) => l.startsWith("## ")) || "";
+  const files = [];
+  for (let i = 0; i < entries.length; i++) {
+    const l = entries[i];
+    if (l.startsWith("## ")) continue;
+    const code = l.slice(0, 2);
+    files.push({ status: code.trim() || "?", path: l.slice(3) });
+    if (code.includes("R") || code.includes("C")) i++; // -z: origem vem no próximo campo
+  }
+  let [stat, diff, branch] = await Promise.all([
+    gitRun(cwd, ["diff", "--stat", "HEAD"]),
+    gitRun(cwd, ["diff", "HEAD"]),
+    gitRun(cwd, ["branch", "--show-current"]),
+  ]);
+  if (diff === null) { // repositório sem commit ainda
+    [stat, diff] = await Promise.all([
+      gitRun(cwd, ["diff", "--stat"]),
+      gitRun(cwd, ["diff"]),
+    ]);
+  }
+  return {
+    repo: true, cwd, branch: (branch || "").trim() || gitBranch(cwd),
+    upstream: branchLine.replace(/^## /, ""),
+    files, stat: (stat || "").trim(),
+    diff: (diff || "").slice(0, 200_000),
+    diffTruncated: (diff || "").length > 200_000,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// HTTP
+// ---------------------------------------------------------------------------
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".webmanifest": "application/manifest+json",
+  ".json": "application/json",
+};
+
+function sendJson(res, status, obj) {
+  const body = JSON.stringify(obj);
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+  res.end(body);
+}
+
+function readBody(req) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (c) => {
+      size += c.length;
+      if (size > 2_000_000) { rejectPromise(new Error("Corpo grande demais.")); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on("end", () => {
+      const text = Buffer.concat(chunks).toString("utf8");
+      if (!text) return resolvePromise({});
+      try { resolvePromise(JSON.parse(text)); } catch { rejectPromise(new Error("JSON inválido.")); }
+    });
+    req.on("error", rejectPromise);
+  });
+}
+
+function readRawBody(req, limit) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    const chunks = [];
+    let size = 0;
+    req.on("data", (c) => {
+      size += c.length;
+      if (size > limit) { const e = new Error("Arquivo grande demais (máx. 12 MB)."); e.status = 413; rejectPromise(e); req.destroy(); return; }
+      chunks.push(c);
+    });
+    req.on("end", () => resolvePromise(Buffer.concat(chunks)));
+    req.on("error", rejectPromise);
+  });
+}
+
+function authorized(req, url) {
+  const header = req.headers.authorization || "";
+  if (header.startsWith("Bearer ") && tokenOk(header.slice(7))) return true;
+  // EventSource não manda header; só a rota de eventos aceita query.
+  if ((url.pathname === "/api/events" || url.pathname === "/api/file") && tokenOk(url.searchParams.get("token"))) return true;
+  return false;
+}
+
+function gitBranch(dir) {
+  try {
+    let cur = dir;
+    for (let i = 0; i < 12; i++) {
+      const head = join(cur, ".git", "HEAD");
+      if (existsSync(head)) {
+        const text = readFileSync(head, "utf8").trim();
+        return text.startsWith("ref: refs/heads/") ? text.slice(16) : text.slice(0, 12);
+      }
+      const parent = dirname(cur);
+      if (parent === cur) break;
+      cur = parent;
+    }
+  } catch { /* noop */ }
+  return null;
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://localhost");
+  try {
+    if (url.pathname.startsWith("/api/")) {
+      if (!authorized(req, url)) return sendJson(res, 401, { error: "Token inválido. Abra a URL completa impressa no Termux." });
+
+      if (req.method === "GET" && url.pathname === "/api/state") {
+        bridge.ensureStarted();
+        return sendJson(res, 200, bridge.state());
+      }
+      if (req.method === "GET" && url.pathname === "/api/events") {
+        res.writeHead(200, {
+          "content-type": "text/event-stream",
+          "cache-control": "no-store",
+          connection: "keep-alive",
+          "x-accel-buffering": "no",
+        });
+        res.write(`data: ${JSON.stringify({ kind: "state", state: bridge.state() })}\n\n`);
+        bridge.listeners.add(res);
+        const ping = setInterval(() => { try { res.write(": ping\n\n"); } catch { /* noop */ } }, 25_000);
+        req.on("close", () => { clearInterval(ping); bridge.listeners.delete(res); });
+        return;
+      }
+      if (req.method === "GET" && url.pathname === "/api/cwd") {
+        const raw = url.searchParams.get("path") || args.cwd;
+        const path = resolve(raw.replace(/^~(?=$|\/)/, homedir()));
+        let ok = false;
+        try { ok = statSync(path).isDirectory(); } catch { ok = false; }
+        return sendJson(res, 200, { path, ok, branch: ok ? gitBranch(path) : null, home: homedir() });
+      }
+      if (req.method === "GET" && url.pathname === "/api/git") {
+        const raw = url.searchParams.get("cwd") || args.cwd;
+        const cwd = resolve(raw.replace(/^~(?=$|\/)/, homedir()));
+        let ok = false;
+        try { ok = statSync(cwd).isDirectory(); } catch { ok = false; }
+        if (!ok) return sendJson(res, 400, { error: "cwd não é uma pasta válida." });
+        return sendJson(res, 200, await gitInfo(cwd));
+      }
+      if (req.method === "GET" && url.pathname === "/api/files") {
+        const raw = url.searchParams.get("cwd") || args.cwd;
+        const cwd = resolve(raw.replace(/^~(?=$|\/)/, homedir()));
+        let ok = false;
+        try { ok = statSync(cwd).isDirectory(); } catch { ok = false; }
+        if (!ok) return sendJson(res, 400, { error: "cwd não é uma pasta válida." });
+        return sendJson(res, 200, { cwd, files: listFiles(cwd, url.searchParams.get("q") || "") });
+      }
+      if (req.method === "POST" && url.pathname === "/api/upload") {
+        const ext = IMAGE_TYPES[(req.headers["content-type"] || "").split(";")[0].trim()];
+        if (!ext) return sendJson(res, 415, { error: "Só imagens PNG, JPEG, WebP ou GIF." });
+        const data = await readRawBody(req, 12_000_000);
+        if (!data.length) return sendJson(res, 400, { error: "Arquivo vazio." });
+        cleanupUploads();
+        const name = `${Date.now()}-${randomBytes(6).toString("hex")}.${ext}`;
+        const path = join(UPLOAD_DIR, name);
+        writeFileSync(path, data, { mode: 0o600 });
+        return sendJson(res, 200, { path, name, size: data.length });
+      }
+      if (req.method === "GET" && url.pathname === "/api/file") {
+        const path = resolve(url.searchParams.get("path") || "");
+        if (!path.startsWith(UPLOAD_DIR + sep) || !existsSync(path)) {
+          return sendJson(res, 404, { error: "Arquivo não encontrado." });
+        }
+        const type = { ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif" }[extname(path)] || "application/octet-stream";
+        res.writeHead(200, { "content-type": type, "cache-control": "private, max-age=86400", "x-content-type-options": "nosniff" });
+        return createReadStream(path).pipe(res);
+      }
+      if (req.method === "POST" && url.pathname === "/api/rpc") {
+        const { method, params } = await readBody(req);
+        if (typeof method !== "string") return sendJson(res, 400, { error: "method é obrigatório." });
+        const result = await bridge.request(method, params);
+        return sendJson(res, 200, { result });
+      }
+      if (req.method === "POST" && url.pathname === "/api/respond") {
+        const { id, result, error } = await readBody(req);
+        bridge.respond(id, result, error);
+        return sendJson(res, 200, { ok: true });
+      }
+      if (req.method === "POST" && url.pathname === "/api/restart") {
+        const staleApprovals = [...bridge.serverRequests.keys()];
+        bridge.failAll(new Error("codex app-server reiniciado pela UI."));
+        bridge.shutdown();
+        bridge.proc = null;
+        bridge.ready = null;
+        for (const id of staleApprovals) bridge.emit({ kind: "serverRequestResolved", id });
+        await bridge.ensureStarted();
+        return sendJson(res, 200, bridge.state());
+      }
+      return sendJson(res, 404, { error: "Rota não encontrada." });
+    }
+
+    // Arquivos estáticos da UI
+    if (url.pathname === "/" || url.pathname === "/index.html") {
+      res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+      return res.end(INDEX_HTML);
+    }
+    const rel = url.pathname.slice(1);
+    const file = resolve(join(PUBLIC_DIR, rel));
+    if (!file.startsWith(PUBLIC_DIR + sep)) {
+      res.writeHead(403); return res.end("Forbidden");
+    }
+    if (!existsSync(file) || !statSync(file).isFile()) {
+      res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
+      return res.end("Não encontrado");
+    }
+    res.writeHead(200, {
+      "content-type": MIME[extname(file)] || "application/octet-stream",
+      "cache-control": "no-cache",
+      "x-content-type-options": "nosniff",
+    });
+    createReadStream(file).pipe(res);
+  } catch (err) {
+    sendJson(res, err.status || 500, { error: err.message || String(err), rpcError: err.rpcError || null });
+  }
+});
+
+server.on("error", (err) => {
+  if (err.code === "EADDRINUSE") {
+    console.error(`A porta ${args.port} já está em uso — provavelmente a Codex Termux UI já está rodando em outra sessão. Abra http://127.0.0.1:${args.port}/ ou pare a instância anterior.`);
+  } else {
+    console.error(`Erro no servidor da UI: ${err.message}`);
+  }
+  process.exit(1);
+});
+server.listen(args.port, args.host, () => {
+  const shownHost = LOOPBACK.has(args.host) ? "127.0.0.1" : args.host;
+  console.log(`\nCodex Termux UI ${VERSION}`);
+  console.log(`Projeto: ${args.cwd}`);
+  console.log(`Abra no navegador do celular:\n\n  http://${shownHost}:${args.port}/?token=${TOKEN}\n`);
+  console.log("Mantenha esta sessão do Termux aberta. Dica: rode `termux-wake-lock` e desative a otimização de bateria do Termux.");
+  if (!LOOPBACK.has(args.host)) console.log("AVISO: escutando fora do loopback (--allow-lan). Qualquer um com o token controla o Codex.");
+  bridge.ensureStarted();
+});
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => { bridge.shutdown(); server.close(() => process.exit(0)); setTimeout(() => process.exit(0), 1500).unref(); });
+}
