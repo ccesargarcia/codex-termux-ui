@@ -1085,6 +1085,13 @@ $("termRestartBtn").onclick = async () => {
 
 const CHANGELOG = [
   {
+    "version": "2.2.1",
+    "date": "2026-12-16",
+    "items": [
+      "Ajustes responsivos para celular: topo compacto, painéis e terminal adaptados"
+    ]
+  },
+  {
     "version": "2.2.0",
     "date": "2026-12-16",
     "items": [

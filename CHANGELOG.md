@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.2.1 — 2026-12-16
+
+- Ajustes responsivos para celular: topo compacto, painéis e terminal adaptados
+
 ## v2.2.0 — 2026-12-16
 
 - Versão e changelog dentro da ferramenta (botão no menu lateral)

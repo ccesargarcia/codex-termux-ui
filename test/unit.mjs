@@ -384,9 +384,16 @@ test("terminal redimensionável: alça, persistência e fit", () => {
 
 test("versão e changelog dentro da ferramenta", () => {
   assert.ok(Array.isArray(T.CHANGELOG) && T.CHANGELOG.length >= 10);
-  assert.equal(T.CHANGELOG[0].version, "2.2.0");
+  assert.equal(T.CHANGELOG[0].version, "2.2.1");
   assert.match(serverSource, /id="aboutBtn"/);
   assert.match(serverSource, /id="aboutPanel"/);
   assert.match(appSource, /renderAbout/);
   assert.match(appSource, /versionLabel/);
+});
+
+test("responsivo mobile: breakpoint 560px com topo compacto", () => {
+  assert.match(cssSource, /@media \(max-width: 560px\)/);
+  assert.match(cssSource, /#usageChip \{ padding: 6px 8px/);
+  assert.match(cssSource, /#termContainer \{ height: 34dvh; \}/);
+  assert.match(cssSource, /@media \(max-width: 820px\)/);
 });
