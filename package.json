@@ -2,7 +2,7 @@
   "bin": {
     "codex-ui": "./server.mjs"
   },
-  "description": "Local web frontend (PWA) for the Muse on Termux, via codex app-server. Zero dependencies.",
+  "description": "Local web frontend (PWA) for the Codex CLI on Termux, via codex app-server. Zero dependencies.",
   "engines": {
     "node": ">=18"
   },
