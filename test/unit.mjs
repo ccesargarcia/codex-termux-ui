@@ -71,7 +71,7 @@ sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(
-  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText, itemHtml, generatedImageSrc,
+  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText, itemHtml, generatedImageSrc, imageDownloadName,
     fmtNum, fmtWindow, fmtReset, parseSnippets, diffHtml, userText, respond, settings };`,
   sandbox,
 );
@@ -261,4 +261,20 @@ test("regressão: servidor serve imagens geradas e do cwd, só imagem", () => {
   assert.match(serverSource, /generated_images/);
   assert.match(serverSource, /allowedRoots\.some/);
   assert.match(serverSource, /isImage/);
+});
+
+test("modal de imagem: nome de download nativo", () => {
+  assert.equal(T.imageDownloadName("data:image/png;base64,AAA", ""), "imagem.png");
+  assert.equal(T.imageDownloadName("data:image/jpeg;base64,AAA", ""), "imagem.jpg");
+  assert.equal(T.imageDownloadName("/api/file?path=x", "gato.png"), "gato.png");
+});
+
+test("modal de imagem: clique abre, baixar é link download, Esc fecha", () => {
+  assert.match(appSource, /closest\?\.\("img\.gen-img, img\.bubble-img"\)/);
+  assert.match(appSource, /setAttribute\("download", filename\)/);
+  assert.match(appSource, /imageModal.*hidden.*closeImageModal/s);
+  assert.match(serverSource, /id="imageModal"/);
+  assert.match(serverSource, /id="imageDownload"[^>]*download/);
+  assert.match(cssSource, /#imageModal \{[^}]*position: fixed/);
+  assert.match(cssSource, /#imageModal\[hidden\] \{ display: none; \}/);
 });
