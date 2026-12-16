@@ -361,3 +361,7 @@ label > input, label > select { margin-top: 4px; color: var(--text); }
 .term-prompt { font-family: ui-monospace, monospace; color: var(--muted); }
 #termInput { flex: 1; background: var(--panel2); color: var(--text); border: 1px solid var(--border);
   border-radius: 10px; padding: 10px 12px; font-family: ui-monospace, monospace; font-size: 14px; }
+
+#termContainer { height: 42dvh; background: #0a0e14; border: 1px solid var(--border);
+  border-radius: 12px; padding: 8px; overflow: hidden; }
+#termContainer .xterm { height: 100%; }
