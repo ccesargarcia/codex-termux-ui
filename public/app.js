@@ -155,6 +155,16 @@ function statusLabel(item) {
   return bits.filter(Boolean).join(" · ");
 }
 
+function generatedImageSrc(item) {
+  const result = typeof item.result === "string" ? item.result.trim() : "";
+  if (result.startsWith("data:image/")) return result;
+  if (/^[A-Za-z0-9+/=\s]+$/.test(result) && result.length > 100) {
+    return `data:image/png;base64,${result.replace(/\s+/g, "")}`;
+  }
+  if (item.savedPath) return `/api/file?path=${encodeURIComponent(item.savedPath)}&token=${encodeURIComponent(TOKEN)}`;
+  return "";
+}
+
 function itemHtml(item) {
   switch (item.type) {
     case "userMessage": {
@@ -213,6 +223,24 @@ function itemHtml(item) {
         <details><summary>Detalhes</summary><pre>${esc(JSON.stringify(item.arguments ?? {}, null, 2))}${detail ? "\n\n" + esc(detail) : ""}</pre></details>
       </div>`;
     }
+    case "imageGeneration": {
+      const src = generatedImageSrc(item);
+      const failed = item.failure || item.status === "failed";
+      return `<div class="card">
+        <div class="card-head"><span class="kind">Imagem gerada</span><span class="status">${esc(statusLabel(item))}</span></div>
+        ${src ? `<img class="gen-img" alt="imagem gerada pelo Codex" src="${esc(src)}">`
+          : failed ? `<div class="muted small">A geração da imagem falhou${item.failure?.message ? `: ${esc(item.failure.message)}` : "."}</div>`
+          : `<div class="muted small">${item.status === "inProgress" ? "Gerando imagem…" : "Imagem gerada (sem prévia disponível)."}</div>`}
+        ${item.revisedPrompt ? `<details><summary>Prompt revisado</summary><div class="bubble">${esc(item.revisedPrompt)}</div></details>` : ""}
+        ${item.savedPath ? `<div class="muted small">${esc(item.savedPath)}</div>` : ""}
+      </div>`;
+    }
+    case "imageView":
+      return item.path ? `<div class="card">
+        <div class="card-head"><span class="kind">Imagem</span></div>
+        <img class="gen-img" alt="imagem" src="/api/file?path=${encodeURIComponent(item.path)}&token=${encodeURIComponent(TOKEN)}">
+        <div class="muted small">${esc(item.path)}</div>
+      </div>` : "";
     default:
       return `<div class="card"><details><summary>${esc(item.type || "item")}</summary><pre>${esc(JSON.stringify(item, null, 2))}</pre></details></div>`;
   }
