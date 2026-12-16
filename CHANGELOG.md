@@ -1,0 +1,88 @@
+# Changelog
+
+Todas as versões relevantes da Codex Termux UI.
+
+## v2.2.0 — 2026-12-16
+
+- Versão e changelog dentro da ferramenta (botão no menu lateral)
+
+## v2.1.0 — 2026-12-16
+
+- Conversas fixadas no topo (📌 Fixadas / Recentes)
+- Terminal redimensionável arrastando a alça, altura salva
+
+## v2.0.0 — 2026-12-16
+
+- Terminal estilo VS Code: xterm.js com PTY real, resize e programas interativos
+
+## v1.9.1 — 2026-12-16
+
+- Correção do erro ao abrir o terminal e da detecção de atualização
+
+## v1.9.0 — 2026-12-16
+
+- Terminal integrado (primeira versão)
+
+## v1.8.0 — 2026-12-16
+
+- Detecção de nova versão instalada com reinício em um clique, sem matar o processo
+
+## v1.7.0 — 2026-12-16
+
+- Cards de comando colapsáveis
+
+## v1.6.0 — 2026-12-16
+
+- Aba Arquivadas com desarquivar
+
+## v1.5.0 — 2026-12-16
+
+- Menu de contexto nas conversas (⋮ / clique direito)
+
+## v1.4.0 — 2026-12-16
+
+- Visualizador de imagem em tela cheia com download nativo
+
+## v1.3.1 — 2026-12-16
+
+- Imagens geradas pelo Codex exibidas no chat
+
+## v1.3.0 — 2026-12-16
+
+- Auditoria geral de bugs + suíte de testes unitários antes de cada entrega
+
+## v1.2.1 — 2026-12-16
+
+- Aprovações sempre visíveis, com botões fixos
+
+## v1.2.0 — 2026-12-16
+
+- Atalhos de teclado, snippets ⚡, exportar conversa, manter tela acesa
+
+## v1.1.1 — 2026-12-16
+
+- Correção do texto invisível no prompt em temas escuros
+
+## v1.1.0 — 2026-12-16
+
+- 7 temas e syntax highlight no prompt
+
+## v1.0.0 — 2026-12-16
+
+- Painel de uso e créditos, painel git, fila de prompts, skills e MCP
+
+## v0.5.0 — 2026-12-16
+
+- Ditado por voz em pt-BR e notificações de conclusão/aprovação
+
+## v0.3.0 — 2026-12-16
+
+- Menção a arquivos com @ (busca fuzzy)
+
+## v0.2.1 — 2026-12-16
+
+- Anexo de imagens funcionando no Samsung DeX
+
+## v0.1.0 — 2026-12-16
+
+- Primeira versão: conversas, streaming, aprovações na tela

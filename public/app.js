@@ -1083,6 +1083,175 @@ $("termRestartBtn").onclick = async () => {
   });
 })();
 
+const CHANGELOG = [
+  {
+    "version": "2.2.0",
+    "date": "2026-12-16",
+    "items": [
+      "Versão e changelog dentro da ferramenta (botão no menu lateral)"
+    ]
+  },
+  {
+    "version": "2.1.0",
+    "date": "2026-12-16",
+    "items": [
+      "Conversas fixadas no topo (📌 Fixadas / Recentes)",
+      "Terminal redimensionável arrastando a alça, altura salva"
+    ]
+  },
+  {
+    "version": "2.0.0",
+    "date": "2026-12-16",
+    "items": [
+      "Terminal estilo VS Code: xterm.js com PTY real, resize e programas interativos"
+    ]
+  },
+  {
+    "version": "1.9.1",
+    "date": "2026-12-16",
+    "items": [
+      "Correção do erro ao abrir o terminal e da detecção de atualização"
+    ]
+  },
+  {
+    "version": "1.9.0",
+    "date": "2026-12-16",
+    "items": [
+      "Terminal integrado (primeira versão)"
+    ]
+  },
+  {
+    "version": "1.8.0",
+    "date": "2026-12-16",
+    "items": [
+      "Detecção de nova versão instalada com reinício em um clique, sem matar o processo"
+    ]
+  },
+  {
+    "version": "1.7.0",
+    "date": "2026-12-16",
+    "items": [
+      "Cards de comando colapsáveis"
+    ]
+  },
+  {
+    "version": "1.6.0",
+    "date": "2026-12-16",
+    "items": [
+      "Aba Arquivadas com desarquivar"
+    ]
+  },
+  {
+    "version": "1.5.0",
+    "date": "2026-12-16",
+    "items": [
+      "Menu de contexto nas conversas (⋮ / clique direito)"
+    ]
+  },
+  {
+    "version": "1.4.0",
+    "date": "2026-12-16",
+    "items": [
+      "Visualizador de imagem em tela cheia com download nativo"
+    ]
+  },
+  {
+    "version": "1.3.1",
+    "date": "2026-12-16",
+    "items": [
+      "Imagens geradas pelo Codex exibidas no chat"
+    ]
+  },
+  {
+    "version": "1.3.0",
+    "date": "2026-12-16",
+    "items": [
+      "Auditoria geral de bugs + suíte de testes unitários antes de cada entrega"
+    ]
+  },
+  {
+    "version": "1.2.1",
+    "date": "2026-12-16",
+    "items": [
+      "Aprovações sempre visíveis, com botões fixos"
+    ]
+  },
+  {
+    "version": "1.2.0",
+    "date": "2026-12-16",
+    "items": [
+      "Atalhos de teclado, snippets ⚡, exportar conversa, manter tela acesa"
+    ]
+  },
+  {
+    "version": "1.1.1",
+    "date": "2026-12-16",
+    "items": [
+      "Correção do texto invisível no prompt em temas escuros"
+    ]
+  },
+  {
+    "version": "1.1.0",
+    "date": "2026-12-16",
+    "items": [
+      "7 temas e syntax highlight no prompt"
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "date": "2026-12-16",
+    "items": [
+      "Painel de uso e créditos, painel git, fila de prompts, skills e MCP"
+    ]
+  },
+  {
+    "version": "0.5.0",
+    "date": "2026-12-16",
+    "items": [
+      "Ditado por voz em pt-BR e notificações de conclusão/aprovação"
+    ]
+  },
+  {
+    "version": "0.3.0",
+    "date": "2026-12-16",
+    "items": [
+      "Menção a arquivos com @ (busca fuzzy)"
+    ]
+  },
+  {
+    "version": "0.2.1",
+    "date": "2026-12-16",
+    "items": [
+      "Anexo de imagens funcionando no Samsung DeX"
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-16",
+    "items": [
+      "Primeira versão: conversas, streaming, aprovações na tela"
+    ]
+  }
+];
+
+let uiVersion = "";
+function renderAbout() {
+  const panel = document.getElementById("aboutPanel");
+  panel.innerHTML = `<div class="kind">Codex Termux UI ${esc(uiVersion ? "v" + uiVersion : "")}</div>
+    <p class="muted small">Frontend local para o Muse (via codex app-server).
+    <a href="https://github.com/ccesargarcia/codex-termux-ui" target="_blank" rel="noopener">Repositório no GitHub</a> ·
+    <a href="https://github.com/ccesargarcia/codex-termux-ui/releases" target="_blank" rel="noopener">Releases</a></p>
+    <div class="kind" style="margin-top:10px">Novidades</div>` +
+    CHANGELOG.map((rel) => `<div class="changelog-rel">
+      <div><strong>v${esc(rel.version)}</strong> <span class="muted small">${esc(rel.date)}</span>${rel.version === uiVersion ? ' <span class="badge">instalada</span>' : ""}</div>
+      <ul>${rel.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul></div>`).join("");
+}
+$("aboutBtn").onclick = () => {
+  const panel = document.getElementById("aboutPanel");
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) renderAbout();
+};
+
 async function updateCwdLabel() {
   els.cwdLabel.textContent = settings.cwd || "";
   if (!settings.cwd) { els.cwdHint.textContent = ""; return; }
@@ -1924,6 +2093,9 @@ function showError(err) {
   }
   try {
     if (!state) throw new Error("Não consegui falar com a UI local. Confira se o codex-ui está rodando no Termux e recarregue.");
+    uiVersion = state.version || "";
+    const versionLabel = document.getElementById("versionLabel");
+    if (versionLabel && uiVersion) versionLabel.textContent = `v${uiVersion}`;
     if (!settings.cwd) settings.cwd = state.cwd;
     els.cwdInput.value = settings.cwd;
     els.effort.value = settings.effort;

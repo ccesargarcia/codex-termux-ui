@@ -74,7 +74,7 @@ sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(
-  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText, itemHtml, generatedImageSrc, imageDownloadName, threadMenuActions, commandOpenState, commandToggles, stripAnsi, sortThreads, settings,
+  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText, itemHtml, generatedImageSrc, imageDownloadName, threadMenuActions, commandOpenState, commandToggles, stripAnsi, sortThreads, settings, CHANGELOG,
     fmtNum, fmtWindow, fmtReset, parseSnippets, diffHtml, userText, respond, settings };`,
   sandbox,
 );
@@ -380,4 +380,13 @@ test("terminal redimensionável: alça, persistência e fit", () => {
   assert.match(appSource, /settings\.termHeight/);
   assert.match(appSource, /pointerdown/);
   assert.match(cssSource, /#termResize/);
+});
+
+test("versão e changelog dentro da ferramenta", () => {
+  assert.ok(Array.isArray(T.CHANGELOG) && T.CHANGELOG.length >= 10);
+  assert.equal(T.CHANGELOG[0].version, "2.2.0");
+  assert.match(serverSource, /id="aboutBtn"/);
+  assert.match(serverSource, /id="aboutPanel"/);
+  assert.match(appSource, /renderAbout/);
+  assert.match(appSource, /versionLabel/);
 });

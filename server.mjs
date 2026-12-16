@@ -17,7 +17,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "2.1.0";
+const VERSION = "2.2.0";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -295,8 +295,8 @@ const INDEX_HTML = `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
-<link rel="stylesheet" href="/styles.css?v=2.1.0">
-<link rel="stylesheet" href="/vendor/xterm.css?v=2.1.0">
+<link rel="stylesheet" href="/styles.css?v=2.2.0">
+<link rel="stylesheet" href="/vendor/xterm.css?v=2.2.0">
 </head>
 <body>
 <div id="app">
@@ -314,6 +314,7 @@ const INDEX_HTML = `<!doctype html>
     <button id="moreThreadsBtn" class="btn ghost small" type="button" hidden>Carregar conversas mais antigas</button>
     <div class="drawer-foot">
       <div id="accountInfo" class="muted small"></div>
+      <button id="aboutBtn" class="btn ghost small" type="button" title="Versão e novidades">ℹ <span id="versionLabel">versão</span></button>
       <button id="restartBtn" class="btn ghost small" type="button">Reiniciar app-server</button>
       <button id="restartUiBtn" class="btn ghost small" type="button" title="Recarrega a UI com o código instalado mais recente, sem matar o processo no Termux">Atualizar / reiniciar UI</button>
     </div>
@@ -332,6 +333,7 @@ const INDEX_HTML = `<!doctype html>
       <button id="termBtn" class="icon-btn" type="button" aria-label="Terminal integrado" title="Terminal integrado">&gt;_</button>
       <button id="settingsBtn" class="icon-btn" type="button" aria-label="Configurações">⚙</button>
     </header>
+    <section id="aboutPanel" class="panel" hidden></section>
     <section id="settingsPanel" hidden>
       <label>Projeto (cwd)
         <input id="cwdInput" type="text" spellcheck="false" autocomplete="off">
@@ -440,9 +442,9 @@ const INDEX_HTML = `<!doctype html>
     <div id="composerHint" class="muted small"></div>
   </main>
 </div>
-<script src="/vendor/xterm.js?v=2.1.0"></script>
-<script src="/vendor/addon-fit.js?v=2.1.0"></script>
-<script src="/app.js?v=2.1.0"></script>
+<script src="/vendor/xterm.js?v=2.2.0"></script>
+<script src="/vendor/addon-fit.js?v=2.2.0"></script>
+<script src="/app.js?v=2.2.0"></script>
 <div id="threadMenu" hidden role="menu" aria-label="Opções da conversa"></div>
 <div id="imageModal" hidden role="dialog" aria-modal="true" aria-label="Imagem ampliada">
   <div class="image-modal-bar">
