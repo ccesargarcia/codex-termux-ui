@@ -73,7 +73,7 @@ sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(
-  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText, itemHtml, generatedImageSrc, imageDownloadName, threadMenuActions,
+  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText, itemHtml, generatedImageSrc, imageDownloadName, threadMenuActions, commandOpenState, commandToggles,
     fmtNum, fmtWindow, fmtReset, parseSnippets, diffHtml, userText, respond, settings };`,
   sandbox,
 );
@@ -303,4 +303,18 @@ test("menu de contexto: botão ⋮, clique direito e arquivar qualquer conversa"
   assert.match(appSource, /if \(id === currentThreadId\) newThread\(\);/);
   assert.match(serverSource, /id="threadMenu"/);
   assert.match(cssSource, /#threadMenu \{[^}]*position: fixed/);
+});
+
+test("comando colapsável: rodando aberto, concluído fechado, toggle do usuário vence", () => {
+  const running = { type: "commandExecution", id: "c1", status: "inProgress",
+    command: "npm test", cwd: "/p", aggregatedOutput: "saída parcial" };
+  assert.match(T.itemHtml(running), /<details class="cmd-details" data-item-id="c1" open>/);
+  const done = { ...running, id: "c2", status: "completed", exitCode: 0 };
+  const html = T.itemHtml(done);
+  assert.match(html, /<details class="cmd-details" data-item-id="c2" >/);
+  assert.match(html, /cmd-summary">\$ npm test</);
+  T.commandToggles.set("c2", true);
+  assert.match(T.itemHtml(done), /data-item-id="c2" open>/);
+  T.commandToggles.delete("c2");
+  assert.match(appSource, /addEventListener\("toggle"/);
 });
