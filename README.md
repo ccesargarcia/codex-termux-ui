@@ -13,7 +13,7 @@ already use in the CLI.
 ## Features
 
 - Conversation list (same threads as the CLI) with resume, rename, fork,
-  archive, search and pagination
+  archive/unarchive with an archived tab, search and pagination
 - Streaming replies, live command output, file diffs, turn plan
 - **On-screen approvals** (commands, file changes, extra permissions,
   questions from Codex) with sticky action buttons
