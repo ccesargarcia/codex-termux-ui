@@ -333,3 +333,9 @@ label > input, label > select { margin-top: 4px; color: var(--text); }
   padding: 9px 10px; border-radius: 8px; cursor: pointer; font-size: 14px; }
 .thread-menu-item:hover, .thread-menu-item:focus { background: var(--panel2); }
 .thread-menu-item.danger { color: var(--danger, #e5534b); }
+
+.thread-tabs { display: flex; gap: 4px; padding: 0 2px; }
+.thread-tab { flex: 1; border: 1px solid var(--border); background: transparent; color: var(--muted);
+  padding: 6px 8px; border-radius: 9px; cursor: pointer; font-size: 13px; }
+.thread-tab:hover { color: var(--text); }
+.thread-tab.active { background: var(--panel2); color: var(--text); font-weight: 600; }
