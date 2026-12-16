@@ -17,7 +17,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "1.5.0";
+const VERSION = "1.6.0";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -295,7 +295,7 @@ const INDEX_HTML = `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
-<link rel="stylesheet" href="/styles.css?v=1.5.0">
+<link rel="stylesheet" href="/styles.css?v=1.6.0">
 </head>
 <body>
 <div id="app">
@@ -305,6 +305,10 @@ const INDEX_HTML = `<!doctype html>
       <button id="newThreadBtn" class="btn primary small" type="button">+ Nova</button>
     </div>
     <input id="threadSearch" type="search" placeholder="Buscar conversas…" autocomplete="off">
+    <div class="thread-tabs" role="tablist" aria-label="Lista de conversas">
+      <button id="threadsTabActive" class="thread-tab active" type="button">Conversas</button>
+      <button id="threadsTabArchived" class="thread-tab" type="button">Arquivadas</button>
+    </div>
     <div id="threadList" class="thread-list"></div>
     <button id="moreThreadsBtn" class="btn ghost small" type="button" hidden>Carregar conversas mais antigas</button>
     <div class="drawer-foot">
@@ -422,7 +426,7 @@ const INDEX_HTML = `<!doctype html>
     <div id="composerHint" class="muted small"></div>
   </main>
 </div>
-<script src="/app.js?v=1.5.0"></script>
+<script src="/app.js?v=1.6.0"></script>
 <div id="threadMenu" hidden role="menu" aria-label="Opções da conversa"></div>
 <div id="imageModal" hidden role="dialog" aria-modal="true" aria-label="Imagem ampliada">
   <div class="image-modal-bar">
