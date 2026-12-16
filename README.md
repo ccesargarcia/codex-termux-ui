@@ -10,6 +10,8 @@ already use in the CLI.
 > contributions are very welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 > Documentação em português: [README.pt-BR.md](README.pt-BR.md).
 
+![Codex Termux UI — demo with fictional data](docs/screenshot.png)
+
 ## Features
 
 - Conversation list (same threads as the CLI) with resume, rename, fork,
