@@ -1,5 +1,5 @@
 // Cache só da casca da UI; /api/* nunca é cacheado.
-const CACHE = "codex-termux-ui-v17";
+const CACHE = "codex-termux-ui-v18";
 const SHELL = ["/", "/app.js", "/styles.css", "/icon.svg", "/icon-192.png", "/icon-512.png", "/manifest.webmanifest"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
