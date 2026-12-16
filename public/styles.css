@@ -344,3 +344,8 @@ label > input, label > select { margin-top: 4px; color: var(--text); }
 .cmd-summary { font-family: ui-monospace, monospace; font-size: 13px; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
 .cmd-details pre { max-height: 40dvh; overflow: auto; }
+
+#updateBar { display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  background: var(--panel2); border: 1px solid var(--border); border-radius: 12px; margin: 8px 0; }
+#updateBar[hidden] { display: none; }
+#updateBar span { flex: 1; }
