@@ -24,6 +24,11 @@ already use in the CLI.
 - **Usage & credits panel**: rate-limit windows with reset times, credit
   balance, reset credits, lifetime/daily tokens, per-thread token usage
 - Git panel (branch, changed files, stat, full diff)
+- **Integrated terminal** (`>_`): VS Code-style xterm.js with a real PTY
+  (via python3 stdlib when available; falls back gracefully without it),
+  resize, colors and interactive programs
+- Generated images rendered inline with a fullscreen viewer and native
+  download; collapsible command cards
 - `@file` mentions with fuzzy search, image attachments (paste/drag, up to
   4 per message), voice dictation (Web Speech API)
 - Themes (auto/light/dark/midnight/paper/forest/grape) and syntax
@@ -33,7 +38,8 @@ already use in the CLI.
   conversation as Markdown, completion notifications, keep-screen-awake
 - Recent projects, clickable skills, MCP server status
 
-Zero dependencies: Node ≥ 18 only. No public tunnel is created.
+Zero npm dependencies: Node ≥ 18 only (xterm.js is vendored; python3 is
+optional, for the terminal PTY). No public tunnel is created.
 
 ## Install (Termux)
 
