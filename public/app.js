@@ -882,6 +882,41 @@ $("restartBtn").onclick = async () => {
   } catch (err) { showError(err); }
 };
 
+
+$("restartUiBtn").onclick = async () => {
+  if (!confirm("Reiniciar a UI com o código instalado mais recente? A página recarrega sozinha; conversas e token continuam os mesmos.")) return;
+  try {
+    banner("Reiniciando a UI…", true);
+    await api("/api/restart-ui", { method: "POST", body: "{}" });
+  } catch { /* o servidor cai durante a resposta; segue para a espera */ }
+  for (let i = 0; i < 40; i++) {
+    await new Promise((r) => setTimeout(r, 500));
+    try {
+      const res = await fetch("/api/state", { headers: { authorization: `Bearer ${TOKEN}` } });
+      if (res.ok) { location.reload(); return; }
+    } catch { /* ainda subindo */ }
+  }
+  banner("A UI não voltou em 20s. Confira a sessão do Termux.", true);
+};
+
+
+let updateDismissed = false;
+async function checkForUpdate() {
+  if (updateDismissed) return;
+  try {
+    const { data } = await api("/api/update-check");
+    if (data.updateAvailable) document.getElementById("updateBar").hidden = false;
+  } catch { /* servidor antigo sem o endpoint: ignora */ }
+}
+setInterval(checkForUpdate, 60_000);
+setTimeout(checkForUpdate, 3000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdate(); });
+$("updateDismissBtn").onclick = () => {
+  updateDismissed = true;
+  document.getElementById("updateBar").hidden = true;
+};
+$("updateRestartBtn").onclick = () => $("restartUiBtn").click();
+
 async function updateCwdLabel() {
   els.cwdLabel.textContent = settings.cwd || "";
   if (!settings.cwd) { els.cwdHint.textContent = ""; return; }
