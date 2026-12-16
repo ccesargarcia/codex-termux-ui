@@ -28,16 +28,32 @@ Zero dependências: só Node ≥ 18. Nenhum túnel público é criado.
 
 Pré-requisitos: Node e o Codex CLI funcionando (`codex --version`, `codex login`).
 
+### Opção 1 — clone (recomendado, atualização fácil)
+
 ```bash
-pkg install nodejs        # se ainda não tiver
+pkg install nodejs git    # se ainda não tiver
+git clone https://github.com/ccesargarcia/codex-termux-ui.git
+cd codex-termux-ui
+bash install.sh
+```
+
+Para atualizar depois: `git pull && bash install.sh` — a UI aberta detecta a
+nova versão e oferece reiniciar com um clique, sem matar o processo.
+
+### Opção 2 — tarball da release
+
+Baixe o `.tar.gz` da
+[última release](https://github.com/ccesargarcia/codex-termux-ui/releases) e:
+
+```bash
 cd ~/Downloads            # onde você salvou o .tar.gz
 tar -xzf codex-termux-ui.tar.gz
 cd codex-termux-ui
 bash install.sh
 ```
 
-O `install.sh` copia para `~/.local/share/codex-termux-ui` e cria o comando
-`codex-ui` em `~/.local/bin` (garanta que ele está no `PATH`).
+Nos dois casos, o `install.sh` copia para `~/.local/share/codex-termux-ui` e
+cria o comando `codex-ui` em `~/.local/bin` (garanta que ele está no `PATH`).
 
 ## Usar
 
