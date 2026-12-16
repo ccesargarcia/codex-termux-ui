@@ -905,7 +905,7 @@ let updateDismissed = false;
 async function checkForUpdate() {
   if (updateDismissed) return;
   try {
-    const { data } = await api("/api/update-check");
+    const data = await api("/api/update-check");
     if (data.updateAvailable) document.getElementById("updateBar").hidden = false;
   } catch { /* servidor antigo sem o endpoint: ignora */ }
 }
@@ -933,7 +933,7 @@ function appendTerminal(data) {
   out.scrollTop = out.scrollHeight;
 }
 async function startTerminal() {
-  const { data } = await api("/api/terminal/start", { method: "POST", body: JSON.stringify({ cwd: settings.cwd }) });
+  const data = await api("/api/terminal/start", { method: "POST", body: JSON.stringify({ cwd: settings.cwd }) });
   terminalStarted = true;
   document.getElementById("termCwd").textContent = data.cwd;
 }
