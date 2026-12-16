@@ -744,6 +744,48 @@ function renderServerRequest(msg) {
         await respond(id, { answers });
       }],
     ]);
+  } else if (method === "mcpServer/elicitation/request") {
+    const schema = params.requestedSchema || {};
+    const props = schema.properties || {};
+    const required = new Set(schema.required || []);
+    const fields = Object.entries(props).map(([name, def]) => {
+      const label = `${esc(def.title || name)}${required.has(name) ? " *" : ""}`;
+      const desc = def.description ? `<div class="muted small">${esc(def.description)}</div>` : "";
+      let input;
+      if (Array.isArray(def.enum)) {
+        input = `<select data-elicit="${esc(name)}">${def.enum.map((v) =>
+          `<option value="${esc(v)}"${v === def.default ? " selected" : ""}>${esc(v)}</option>`).join("")}</select>`;
+      } else if (def.type === "boolean") {
+        input = `<select data-elicit="${esc(name)}" data-type="boolean">
+          <option value="true"${def.default === true ? " selected" : ""}>Sim</option>
+          <option value="false"${def.default === false ? " selected" : ""}>Não</option></select>`;
+      } else {
+        const type = def.type === "number" || def.type === "integer" ? "number" : "text";
+        input = `<input type="${type}" data-elicit="${esc(name)}" data-type="${esc(def.type || "string")}"
+          value="${esc(def.default ?? "")}" autocomplete="off">`;
+      }
+      return `<label class="elicit-field"><span>${label}</span>${desc}${input}</label>`;
+    }).join("");
+    const urlPart = params.mode === "url" && params.url
+      ? `<p><a href="${esc(params.url)}" target="_blank" rel="noopener">Abrir link solicitado pelo servidor MCP</a></p>` : "";
+    approvalCard(id, `Servidor MCP “${params.serverName || "?"}” pede informações`,
+      `${params.message ? `<p>${esc(params.message)}</p>` : ""}${urlPart}${fields}`,
+      [
+        ["Enviar", "primary", async () => {
+          const card = document.getElementById(`approval-${id}`);
+          const content = {};
+          card.querySelectorAll("[data-elicit]").forEach((el) => {
+            const name = el.dataset.elicit;
+            if (el.dataset.type === "boolean") content[name] = el.value === "true";
+            else if (el.dataset.type === "number" || el.dataset.type === "integer") {
+              if (el.value !== "") content[name] = Number(el.value);
+            } else if (el.value !== "") content[name] = el.value;
+          });
+          await respond(id, { action: "accept", content });
+        }],
+        ["Recusar", "danger", () => respond(id, { action: "decline", content: null })],
+        ["Cancelar", "ghost", () => respond(id, { action: "cancel", content: null })],
+      ]);
   } else {
     approvalCard(id, `Pedido do servidor: ${method}`,
       `<pre style="background:var(--code-bg);color:#e6edf3;border-radius:10px;padding:11px;overflow-x:auto">${esc(JSON.stringify(params, null, 2))}</pre>
@@ -1084,6 +1126,14 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "2.3.0",
+    "date": "2026-12-16",
+    "items": [
+      "Formulário para pedidos de servidores MCP (elicitation), com Enviar/Recusar/Cancelar",
+      "Correção do vazamento horizontal dos cartões de aprovação no celular"
+    ]
+  },
   {
     "version": "2.2.1",
     "date": "2026-12-16",

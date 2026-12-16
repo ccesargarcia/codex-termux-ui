@@ -384,7 +384,7 @@ test("terminal redimensionável: alça, persistência e fit", () => {
 
 test("versão e changelog dentro da ferramenta", () => {
   assert.ok(Array.isArray(T.CHANGELOG) && T.CHANGELOG.length >= 10);
-  assert.equal(T.CHANGELOG[0].version, "2.2.1");
+  assert.equal(T.CHANGELOG[0].version, "2.3.0");
   assert.match(serverSource, /id="aboutBtn"/);
   assert.match(serverSource, /id="aboutPanel"/);
   assert.match(appSource, /renderAbout/);
@@ -396,4 +396,12 @@ test("responsivo mobile: breakpoint 560px com topo compacto", () => {
   assert.match(cssSource, /#usageChip \{ padding: 6px 8px/);
   assert.match(cssSource, /#termContainer \{ height: 34dvh; \}/);
   assert.match(cssSource, /@media \(max-width: 820px\)/);
+});
+
+test("elicitation MCP: formulário com enviar/recusar/cancelar", () => {
+  assert.match(appSource, /mcpServer\/elicitation\/request/);
+  assert.match(appSource, /action: "accept", content/);
+  assert.match(appSource, /action: "decline"/);
+  assert.match(appSource, /data-elicit/);
+  assert.match(cssSource, /\.approval \{ box-sizing: border-box; overflow-wrap: anywhere; \}/);
 });

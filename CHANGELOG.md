@@ -2,6 +2,11 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.3.0 — 2026-12-16
+
+- Formulário para pedidos de servidores MCP (elicitation), com Enviar/Recusar/Cancelar
+- Correção do vazamento horizontal dos cartões de aprovação no celular
+
 ## v2.2.1 — 2026-12-16
 
 - Ajustes responsivos para celular: topo compacto, painéis e terminal adaptados

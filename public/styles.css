@@ -393,3 +393,8 @@ label > input, label > select { margin-top: 4px; color: var(--text); }
   .term-head .btn { padding: 6px 8px; font-size: 12px; }
   #approvals { padding: 0 8px; }
 }
+
+.approval { box-sizing: border-box; overflow-wrap: anywhere; }
+.approval pre { max-width: 100%; box-sizing: border-box; white-space: pre-wrap; word-break: break-word; }
+.approval h3 { overflow-wrap: anywhere; }
+.elicit-field { display: grid; gap: 4px; margin: 10px 0; color: var(--text); font-size: 14.5px; }
