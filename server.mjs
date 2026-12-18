@@ -17,7 +17,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "2.7.0";
+const VERSION = "2.7.1";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -295,8 +295,8 @@ const INDEX_HTML = `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
-<link rel="stylesheet" href="/styles.css?v=2.7.0">
-<link rel="stylesheet" href="/vendor/xterm.css?v=2.7.0">
+<link rel="stylesheet" href="/styles.css?v=2.7.1">
+<link rel="stylesheet" href="/vendor/xterm.css?v=2.7.1">
 </head>
 <body>
 <div id="app">
@@ -307,16 +307,16 @@ const INDEX_HTML = `<!doctype html>
     </div>
     <input id="threadSearch" type="search" placeholder="Buscar conversas…" autocomplete="off">
     <div class="thread-tabs" role="tablist" aria-label="Lista de conversas">
-      <button id="threadsTabActive" class="thread-tab active" type="button">Conversas</button>
-      <button id="threadsTabArchived" class="thread-tab" type="button">Arquivadas</button>
+      <button id="threadsTabActive" class="thread-tab active" type="button" data-i18n="Conversas">Conversas</button>
+      <button id="threadsTabArchived" class="thread-tab" type="button" data-i18n="Arquivadas">Arquivadas</button>
     </div>
     <div id="threadList" class="thread-list"></div>
-    <button id="moreThreadsBtn" class="btn ghost small" type="button" hidden>Carregar conversas mais antigas</button>
+    <button id="moreThreadsBtn" class="btn ghost small" type="button" hidden data-i18n="Carregar conversas mais antigas">Carregar conversas mais antigas</button>
     <div class="drawer-foot">
       <div id="accountInfo" class="muted small"></div>
       <button id="aboutBtn" class="btn ghost small" type="button" title="Versão e novidades">ℹ <span id="versionLabel">versão</span></button>
-      <button id="restartBtn" class="btn ghost small" type="button">Reiniciar app-server</button>
-      <button id="restartUiBtn" class="btn ghost small" type="button" title="Recarrega a UI com o código instalado mais recente, sem matar o processo no Termux">Atualizar / reiniciar UI</button>
+      <button id="restartBtn" class="btn ghost small" type="button" data-i18n="Reiniciar app-server">Reiniciar app-server</button>
+      <button id="restartUiBtn" class="btn ghost small" type="button" title="Recarrega a UI com o código instalado mais recente, sem matar o processo no Termux" data-i18n="Atualizar / reiniciar UI">Atualizar / reiniciar UI</button>
     </div>
   </aside>
   <div id="scrim" hidden></div>
@@ -324,7 +324,7 @@ const INDEX_HTML = `<!doctype html>
     <header id="topbar">
       <button id="menuBtn" class="icon-btn" type="button" aria-label="Abrir conversas">☰</button>
       <div class="title-wrap">
-        <div id="threadTitle">Nova conversa</div>
+        <div id="threadTitle" data-i18n="Nova conversa">Nova conversa</div>
         <div id="cwdLabel" class="muted small"></div>
       </div>
       <span id="statusDot" class="dot idle" title="Status"></span>
@@ -336,17 +336,17 @@ const INDEX_HTML = `<!doctype html>
     </header>
     <section id="aboutPanel" class="panel" hidden></section>
     <section id="settingsPanel" hidden>
-      <label>Projeto (cwd)
+      <label data-i18n="Projeto (cwd)">Projeto (cwd)
         <input id="cwdInput" type="text" spellcheck="false" autocomplete="off">
       </label>
       <div id="cwdHint" class="muted small"></div>
       <div class="settings-grid">
-        <label>Modelo
-          <select id="modelSelect"><option value="">Padrão do config</option></select>
+        <label data-i18n="Modelo">Modelo
+          <select id="modelSelect"><option value="" data-i18n="Padrão do config">Padrão do config</option></select>
         </label>
-        <label>Esforço
+        <label data-i18n="Esforço">Esforço
           <select id="effortSelect">
-            <option value="">Padrão</option>
+            <option value="" data-i18n="Padrão">Padrão</option>
             <option value="minimal">minimal</option>
             <option value="low">low</option>
             <option value="medium">medium</option>
@@ -354,9 +354,9 @@ const INDEX_HTML = `<!doctype html>
             <option value="xhigh">xhigh</option>
           </select>
         </label>
-        <label>Aprovações
+        <label data-i18n="Aprovações">Aprovações
           <select id="approvalSelect">
-            <option value="">Padrão do config</option>
+            <option value="" data-i18n="Padrão do config">Padrão do config</option>
             <option value="untrusted">untrusted — perguntar sempre</option>
             <option value="on-request">on-request — quando pedir</option>
             <option value="never">never — nunca perguntar</option>
@@ -364,7 +364,7 @@ const INDEX_HTML = `<!doctype html>
         </label>
         <label>Sandbox
           <select id="sandboxSelect">
-            <option value="">Padrão do config</option>
+            <option value="" data-i18n="Padrão do config">Padrão do config</option>
             <option value="read-only">read-only</option>
             <option value="workspace-write">workspace-write</option>
             <option value="danger-full-access">danger-full-access</option>
@@ -377,43 +377,43 @@ const INDEX_HTML = `<!doctype html>
           <option value="en">English</option>
         </select>
       </label>
-      <label>Tamanho da fonte das mensagens
+      <label data-i18n="Tamanho da fonte das mensagens">Tamanho da fonte das mensagens
         <select id="fontSizeSelect">
-          <option value="13">Pequena</option>
-          <option value="15">Normal</option>
-          <option value="17">Grande</option>
-          <option value="19">Extra grande</option>
+          <option value="13" data-i18n="Pequena">Pequena</option>
+          <option value="15" data-i18n="Normal">Normal</option>
+          <option value="17" data-i18n="Grande">Grande</option>
+          <option value="19" data-i18n="Extra grande">Extra grande</option>
         </select>
       </label>
-      <label>Tema
+      <label data-i18n="Tema">Tema
         <select id="themeSelect">
-          <option value="auto">Automático (sistema)</option>
-          <option value="light">Claro</option>
-          <option value="dark">Escuro</option>
-          <option value="midnight">Meia-noite (azul)</option>
-          <option value="paper">Papel (quente)</option>
-          <option value="forest">Floresta (verde)</option>
-          <option value="grape">Uva (roxo)</option>
+          <option value="auto" data-i18n="Automático (sistema)">Automático (sistema)</option>
+          <option value="light" data-i18n="Claro">Claro</option>
+          <option value="dark" data-i18n="Escuro">Escuro</option>
+          <option value="midnight" data-i18n="Meia-noite (azul)">Meia-noite (azul)</option>
+          <option value="paper" data-i18n="Papel (quente)">Papel (quente)</option>
+          <option value="forest" data-i18n="Floresta (verde)">Floresta (verde)</option>
+          <option value="grape" data-i18n="Uva (roxo)">Uva (roxo)</option>
         </select>
       </label>
       <div id="recentProjects"></div>
       <div class="settings-actions">
-        <span class="muted small">Conversa atual:</span>
-        <button id="renameThreadBtn" class="btn ghost small" type="button">Renomear</button>
+        <span class="muted small" data-i18n="Conversa atual:">Conversa atual:</span>
+        <button id="renameThreadBtn" class="btn ghost small" type="button" data-i18n="Renomear">Renomear</button>
         <button id="forkThreadBtn" class="btn ghost small" type="button">Fork</button>
-        <button id="archiveThreadBtn" class="btn ghost small" type="button">Arquivar</button>
-        <button id="exportThreadBtn" class="btn ghost small" type="button">Exportar .md</button>
-        <button id="copyLastBtn" class="btn ghost small" type="button">Copiar última resposta</button>
+        <button id="archiveThreadBtn" class="btn ghost small" type="button" data-i18n="Arquivar">Arquivar</button>
+        <button id="exportThreadBtn" class="btn ghost small" type="button" data-i18n="Exportar .md">Exportar .md</button>
+        <button id="copyLastBtn" class="btn ghost small" type="button" data-i18n="Copiar última resposta">Copiar última resposta</button>
       </div>
       <div>
-        <div class="muted small">Skills (toque para inserir $nome no prompt)</div>
-        <div id="skillsList" class="chip-row"><span class="muted small">Abra as configurações para carregar…</span></div>
+        <div class="muted small" data-i18n="Skills (toque para inserir $nome no prompt)">Skills (toque para inserir $nome no prompt)</div>
+        <div id="skillsList" class="chip-row"><span class="muted small" data-i18n="Abra as configurações para carregar…">Abra as configurações para carregar…</span></div>
       </div>
       <div>
-        <div class="muted small">Servidores MCP</div>
+        <div class="muted small" data-i18n="Servidores MCP">Servidores MCP</div>
         <div id="mcpList" class="chip-row"><span class="muted small">—</span></div>
       </div>
-      <label>Snippets rápidos (um por linha: nome | texto)
+      <label data-i18n="Snippets rápidos (um por linha: nome | texto)">Snippets rápidos (um por linha: nome | texto)
         <textarea id="snippetsInput" rows="4" spellcheck="false"></textarea>
       </label>
       <label class="notify-label"><input id="wakeLockToggle" type="checkbox"> ☀ Manter a tela acesa com a UI aberta</label>
@@ -425,10 +425,10 @@ const INDEX_HTML = `<!doctype html>
     <section id="gitPanel" class="panel" hidden></section>
     <section id="filesPanel" class="panel" hidden></section>
     <section id="termPanel" class="panel" hidden>
-      <div class="term-head"><span class="kind">Terminal</span><span id="termCwd" class="muted small"></span>
+      <div class="term-head"><span class="kind" data-i18n="Terminal">Terminal</span><span id="termCwd" class="muted small"></span>
         <button id="termInterruptBtn" class="btn ghost small" type="button" title="Ctrl+C">Ctrl+C</button>
-        <button id="termClearBtn" class="btn ghost small" type="button">Limpar</button>
-        <button id="termRestartBtn" class="btn ghost small" type="button">Reiniciar shell</button></div>
+        <button id="termClearBtn" class="btn ghost small" type="button" data-i18n="Limpar">Limpar</button>
+        <button id="termRestartBtn" class="btn ghost small" type="button" data-i18n="Reiniciar shell">Reiniciar shell</button></div>
       <div id="termTabs" class="term-tabs"></div>
       <div id="termResize" title="Arraste para redimensionar o terminal (clique duplo restaura)"></div>
       <div id="termContainer"></div>
@@ -436,7 +436,7 @@ const INDEX_HTML = `<!doctype html>
       <form id="termForm"><span class="term-prompt">$</span><input id="termInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="comando… (Enter executa, ↑ histórico)"></form>
     </section>
     <div id="banner" hidden></div>
-    <div id="updateBar" hidden><span>🔄 Nova versão da UI instalada.</span><button id="updateRestartBtn" class="btn primary small" type="button">Reiniciar agora</button><button id="updateDismissBtn" class="btn ghost small" type="button">Depois</button></div>
+    <div id="updateBar" hidden><span>🔄 Nova versão da UI instalada.</span><button id="updateRestartBtn" class="btn primary small" type="button" data-i18n="Reiniciar agora">Reiniciar agora</button><button id="updateDismissBtn" class="btn ghost small" type="button" data-i18n="Depois">Depois</button></div>
     <section id="transcript" aria-live="polite"></section>
     <section id="approvals"></section>
     <div id="snippetBar" hidden></div>
@@ -452,18 +452,18 @@ const INDEX_HTML = `<!doctype html>
         <pre id="promptHighlight" aria-hidden="true"><code></code></pre>
         <textarea id="promptInput" rows="1" placeholder="Peça algo ao Codex…  (@ arquivo · /help)" autocomplete="off" spellcheck="false"></textarea>
       </div>
-      <button id="queueBtn" class="btn" type="button" hidden title="Enviar depois que o turno atual concluir">Enfileirar</button>
-      <button id="stopBtn" class="btn danger" type="button" hidden>Parar</button>
-      <button id="sendBtn" class="btn primary" type="submit">Enviar</button>
+      <button id="queueBtn" class="btn" type="button" hidden title="Enviar depois que o turno atual concluir" data-i18n="Enfileirar">Enfileirar</button>
+      <button id="stopBtn" class="btn danger" type="button" hidden data-i18n="Parar">Parar</button>
+      <button id="sendBtn" class="btn primary" type="submit" data-i18n="Enviar">Enviar</button>
     </form>
     <div id="composerHint" class="muted small"></div>
   </main>
 </div>
-<script src="/vendor/xterm.js?v=2.7.0"></script>
-<script src="/vendor/addon-fit.js?v=2.7.0"></script>
-<script src="/utils.js?v=2.7.0"></script>
-<script src="/utils.js?v=2.7.0"></script>
-<script src="/app.js?v=2.7.0"></script>
+<script src="/vendor/xterm.js?v=2.7.1"></script>
+<script src="/vendor/addon-fit.js?v=2.7.1"></script>
+<script src="/utils.js?v=2.7.1"></script>
+<script src="/utils.js?v=2.7.1"></script>
+<script src="/app.js?v=2.7.1"></script>
 <div id="palette" hidden role="dialog" aria-label="Paleta de comandos">
   <input id="paletteInput" type="text" placeholder="Buscar ação, conversa ou arquivo…" autocomplete="off">
   <div id="paletteList"></div>

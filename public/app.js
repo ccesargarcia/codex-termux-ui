@@ -67,7 +67,7 @@ function setStatus(kind, label) {
     : (label || "");
   els.stopBtn.hidden = !running;
   els.queueBtn.hidden = !running;
-  els.sendBtn.textContent = running ? "Direcionar" : "Enviar";
+  els.sendBtn.textContent = running ? t("Direcionar") : t("Enviar");
 }
 function scrollBottom(force = false) {
   const el = els.transcript;
@@ -1204,6 +1204,13 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "2.7.1",
+    "date": "2026-12-17",
+    "items": [
+      "Inglês completo nos rótulos da interface ao trocar o idioma"
+    ]
+  },
   {
     "version": "2.7.0",
     "date": "2026-12-17",
@@ -2433,11 +2440,60 @@ function searchInConversation() {
   if (!found) banner(`Não achei "${q}" na parte visível da conversa.`, true);
 }
 const I18N = {
-  en: { "Nova conversa": "New conversation", "Enviar": "Send", "Direcionar": "Steer",
-    "Configurações": "Settings", "Arquivos do projeto": "Project files",
-    "Terminal integrado": "Integrated terminal", "Uso e créditos": "Usage and credits",
-    "Peça algo ao Codex…  (@ arquivo · /help)": "Ask Codex something…  (@ file · /help)" },
+  en: {
+    "Nova conversa": "New conversation",
+    "Conversas": "Conversations",
+    "Arquivadas": "Archived",
+    "Carregar conversas mais antigas": "Load older conversations",
+    "Atualizar / reiniciar UI": "Update / restart UI",
+    "Reiniciar app-server": "Restart app-server",
+    "Enviar": "Send",
+    "Parar": "Stop",
+    "Enfileirar": "Queue",
+    "Depois": "Later",
+    "Reiniciar agora": "Restart now",
+    "Limpar": "Clear",
+    "Reiniciar shell": "Restart shell",
+    "Renomear": "Rename",
+    "Arquivar": "Archive",
+    "Exportar .md": "Export .md",
+    "Copiar última resposta": "Copy last reply",
+    "Conversa atual:": "Current conversation:",
+    "Servidores MCP": "MCP servers",
+    "Abra as configurações para carregar…": "Open settings to load…",
+    "Skills (toque para inserir $nome no prompt)": "Skills (tap to insert $name into the prompt)",
+    "Automático (sistema)": "Automatic (system)",
+    "Claro": "Light",
+    "Escuro": "Dark",
+    "Meia-noite (azul)": "Midnight (blue)",
+    "Papel (quente)": "Paper (warm)",
+    "Floresta (verde)": "Forest (green)",
+    "Uva (roxo)": "Grape (purple)",
+    "Pequena": "Small",
+    "Normal": "Normal",
+    "Grande": "Large",
+    "Extra grande": "Extra large",
+    "Padrão": "Default",
+    "Padrão do config": "Config default",
+    "Terminal": "Terminal",
+    "Projeto (cwd)": "Project (cwd)",
+    "Modelo": "Model",
+    "Esforço": "Effort",
+    "Aprovações": "Approvals",
+    "Tema": "Theme",
+    "Tamanho da fonte das mensagens": "Message font size",
+    "Snippets rápidos (um por linha: nome | texto)": "Quick snippets (one per line: name | text)",
+    "Direcionar": "Steer", "Configurações": "Settings",
+    "Arquivos do projeto": "Project files", "Terminal integrado": "Integrated terminal",
+    "Uso e créditos": "Usage and credits",
+    "Peça algo ao Codex…  (@ arquivo · /help)": "Ask Codex something…  (@ file · /help)",
+    "Vamos codar?": "Let's code?", "Bom dia.": "Good morning.", "Boa tarde.": "Good afternoon.", "Boa noite.": "Good evening.",
+  },
 };
+function t(key) {
+  const dict = I18N[settings.language || "pt-BR"] || {};
+  return dict[key] || key;
+}
 function applyLanguage() {
   const lang = settings.language || "pt-BR";
   document.documentElement.lang = lang;

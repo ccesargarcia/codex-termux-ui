@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.7.1 — 2026-12-17
+
+- Inglês completo nos rótulos da interface ao trocar o idioma
+
 ## v2.7.0 — 2026-12-17
 
 - Rodada estrutural: utilitários puros em public/utils.js
