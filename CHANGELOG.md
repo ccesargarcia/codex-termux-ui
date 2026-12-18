@@ -2,6 +2,12 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.5.0 — 2026-12-17
+
+- Abas de terminal: vários shells ao mesmo tempo
+- Explorador de arquivos do projeto com visualização e menção @
+- Paleta de comandos (Ctrl+Shift+P): ações, conversas e arquivos
+
 ## v2.4.0 — 2026-12-17
 
 - Redesign visual estilo Muse web: tela inicial com saudação e sugestões, composer em pílula, respostas mais limpas e indicador de pensamento animado

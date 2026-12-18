@@ -919,7 +919,7 @@ function connectEvents() {
     else if (data.kind === "bridge") {
       if (data.status === "ready") setStatus(running ? "running" : "ready", "Conectado ao codex app-server local.");
       else { setStatus("error", "app-server parado"); banner(data.message || "codex app-server encerrou."); }
-    } else if (data.kind === "terminal") appendTerminal(data.data);
+    } else if (data.kind === "terminal") appendTerminal(data.data, data.id || "main");
     else if (data.kind === "state") {
       for (const msg of data.state.pendingServerRequests || []) renderServerRequest(msg);
       if (eventsSeen) {
@@ -1028,62 +1028,107 @@ function stripAnsi(text) {
     .replace(/\x1b\][^\x07]*\x07/g, "")
     .replace(/\r(?!\n)/g, "\n");
 }
-let terminalStarted = false;
-function appendTerminal(data) {
+// Abas de terminal: várias sessões de shell ao mesmo tempo.
+const termTabs = [];
+let activeTermId = null;
+let termSeq = 0;
+let term = null;
+let termFit = null;
+function activeTab() { return termTabs.find((x) => x.id === activeTermId) || null; }
+function appendTerminal(data, id = "main") {
   const bytes = Uint8Array.from(atob(data || ""), (c) => c.charCodeAt(0));
-  if (term) { term.write(bytes); return; }
+  const tab = termTabs.find((x) => x.id === id);
+  if (tab?.term) { tab.term.write(bytes); return; }
   const out = document.getElementById("termOutput");
   if (!out) return;
   out.hidden = false;
   out.textContent = (out.textContent + stripAnsi(new TextDecoder().decode(bytes))).slice(-60_000);
   out.scrollTop = out.scrollHeight;
 }
-let term = null;
-let termFit = null;
-function initXterm() {
-  if (term || typeof Terminal === "undefined") return;
-  term = new Terminal({
-    cursorBlink: true, fontSize: 13, scrollback: 5000,
-    fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-    theme: { background: "#0a0e14", foreground: "#c9d1d9" },
-  });
-  if (typeof FitAddon !== "undefined") {
-    termFit = new FitAddon.FitAddon();
-    term.loadAddon(termFit);
+function renderTermTabs() {
+  const bar = document.getElementById("termTabs");
+  if (!bar) return;
+  bar.innerHTML = termTabs.map((tab) =>
+    `<span class="term-tab${tab.id === activeTermId ? " active" : ""}" data-tab="${esc(tab.id)}">
+       <button type="button" class="term-tab-label" data-activate="${esc(tab.id)}">${esc(tab.label)}</button>
+       <button type="button" class="term-tab-close" data-close="${esc(tab.id)}" aria-label="Fechar terminal">×</button>
+     </span>`).join("") +
+    `<button type="button" id="termNewTab" class="btn ghost small" title="Novo terminal">＋</button>`;
+  bar.querySelectorAll("[data-activate]").forEach((b) => { b.onclick = () => activateTermTab(b.dataset.activate); });
+  bar.querySelectorAll("[data-close]").forEach((b) => { b.onclick = () => closeTermTab(b.dataset.close); });
+  document.getElementById("termNewTab").onclick = () => createTermTab().catch(showError);
+}
+function activateTermTab(id) {
+  activeTermId = id;
+  for (const tab of termTabs) tab.container.hidden = tab.id !== id;
+  const tab = activeTab();
+  term = tab?.term || null;
+  termFit = tab?.fit || null;
+  if (tab) document.getElementById("termCwd").textContent = tab.cwd || "";
+  renderTermTabs();
+  setTimeout(() => { try { termFit?.fit(); } catch { /* noop */ } term?.focus(); }, 30);
+}
+async function createTermTab() {
+  const id = `t${++termSeq}`;
+  const container = document.createElement("div");
+  container.className = "term-instance";
+  document.getElementById("termContainer").appendChild(container);
+  const tab = { id, label: `Terminal ${termSeq}`, container, term: null, fit: null, cwd: "" };
+  termTabs.push(tab);
+  if (typeof Terminal !== "undefined") {
+    tab.term = new Terminal({
+      cursorBlink: true, fontSize: 13, scrollback: 5000,
+      fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+      theme: { background: "#0a0e14", foreground: "#c9d1d9" },
+    });
+    if (typeof FitAddon !== "undefined") {
+      tab.fit = new FitAddon.FitAddon();
+      tab.term.loadAddon(tab.fit);
+    }
+    tab.term.open(container);
+    let pending = "";
+    let timer = null;
+    tab.term.onData((data) => {
+      pending += data;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        const chunk = pending; pending = "";
+        api("/api/terminal/input", { method: "POST", body: JSON.stringify({ id, data: chunk }) }).catch(showError);
+      }, 10);
+    });
+    tab.term.onResize(({ cols, rows }) => {
+      api("/api/terminal/resize", { method: "POST", body: JSON.stringify({ id, cols, rows }) }).catch(() => {});
+    });
   }
-  term.open(document.getElementById("termContainer"));
-  termFit?.fit();
-  let pending = "";
-  let timer = null;
-  term.onData((data) => {
-    pending += data;
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      const chunk = pending; pending = "";
-      api("/api/terminal/input", { method: "POST", body: JSON.stringify({ data: chunk }) }).catch(showError);
-    }, 10);
-  });
-  term.onResize(({ cols, rows }) => {
-    api("/api/terminal/resize", { method: "POST", body: JSON.stringify({ cols, rows }) }).catch(() => {});
-  });
-  new ResizeObserver(() => { try { termFit?.fit(); } catch { /* painel oculto */ } })
-    .observe(document.getElementById("termContainer"));
+  activateTermTab(id);
+  try { tab.fit?.fit(); } catch { /* noop */ }
+  const data = await api("/api/terminal/start", { method: "POST",
+    body: JSON.stringify({ id, cwd: settings.cwd, cols: tab.term?.cols || 100, rows: tab.term?.rows || 28 }) });
+  tab.cwd = data.cwd;
+  if (activeTermId === id) document.getElementById("termCwd").textContent = data.cwd;
+  return tab;
+}
+async function closeTermTab(id) {
+  const idx = termTabs.findIndex((x) => x.id === id);
+  if (idx < 0) return;
+  const [tab] = termTabs.splice(idx, 1);
+  tab.term?.dispose();
+  tab.container.remove();
+  await api("/api/terminal/stop", { method: "POST", body: JSON.stringify({ id }) }).catch(() => {});
+  if (activeTermId === id) {
+    if (termTabs.length) activateTermTab(termTabs[Math.max(0, idx - 1)].id);
+    else { activeTermId = null; term = null; termFit = null; renderTermTabs(); }
+  } else renderTermTabs();
 }
 async function startTerminal() {
-  initXterm();
-  termFit?.fit();
-  const data = await api("/api/terminal/start", { method: "POST",
-    body: JSON.stringify({ cwd: settings.cwd, cols: term?.cols || 100, rows: term?.rows || 28 }) });
-  terminalStarted = true;
-  document.getElementById("termCwd").textContent = data.cwd;
+  if (!termTabs.length) await createTermTab();
 }
 $("termBtn").onclick = async () => {
   const panel = document.getElementById("termPanel");
   panel.hidden = !panel.hidden;
   if (!panel.hidden) {
-    if (!terminalStarted) { try { await startTerminal(); } catch (err) { showError(err); } }
-    initXterm();
-    setTimeout(() => { try { termFit?.fit(); } catch { /* noop */ } term?.focus(); }, 50);
+    if (!termTabs.length) { try { await createTermTab(); } catch (err) { showError(err); } }
+    else activateTermTab(activeTermId || termTabs[0].id);
   }
 };
 const termHistory = [];
@@ -1094,7 +1139,7 @@ $("termForm").addEventListener("submit", async (event) => {
   const cmd = input.value;
   input.value = "";
   if (cmd.trim()) { termHistory.push(cmd); termHistoryIdx = termHistory.length; }
-  try { await api("/api/terminal/input", { method: "POST", body: JSON.stringify({ data: cmd + "\n" }) }); }
+  try { await api("/api/terminal/input", { method: "POST", body: JSON.stringify({ id: activeTermId, data: cmd + "\n" }) }); }
   catch (err) { showError(err); }
 });
 $("termInput").addEventListener("keydown", (event) => {
@@ -1107,16 +1152,22 @@ $("termInput").addEventListener("keydown", (event) => {
     event.target.value = termHistory[termHistoryIdx] || "";
   } else if (event.ctrlKey && event.key.toLowerCase() === "c") {
     event.preventDefault();
-    api("/api/terminal/input", { method: "POST", body: JSON.stringify({ data: "\x03" }) }).catch(showError);
+    api("/api/terminal/input", { method: "POST", body: JSON.stringify({ id: activeTermId, data: "\x03" }) }).catch(showError);
   }
 });
 $("termInterruptBtn").onclick = () =>
-  api("/api/terminal/input", { method: "POST", body: JSON.stringify({ data: "\x03" }) }).catch(showError);
+  api("/api/terminal/input", { method: "POST", body: JSON.stringify({ id: activeTermId, data: "\x03" }) }).catch(showError);
 $("termClearBtn").onclick = () => { term?.clear(); document.getElementById("termOutput").textContent = ""; };
 $("termRestartBtn").onclick = async () => {
-  term?.reset();
-  document.getElementById("termOutput").textContent = "";
-  try { await startTerminal(); } catch (err) { showError(err); }
+  const tab = activeTab();
+  if (!tab) { try { await createTermTab(); } catch (err) { showError(err); } return; }
+  tab.term?.reset();
+  try {
+    const data = await api("/api/terminal/start", { method: "POST",
+      body: JSON.stringify({ id: tab.id, cwd: settings.cwd, cols: tab.term?.cols || 100, rows: tab.term?.rows || 28 }) });
+    tab.cwd = data.cwd;
+    document.getElementById("termCwd").textContent = data.cwd;
+  } catch (err) { showError(err); }
 };
 
 
@@ -1158,6 +1209,15 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "2.5.0",
+    "date": "2026-12-17",
+    "items": [
+      "Abas de terminal: vários shells ao mesmo tempo",
+      "Explorador de arquivos do projeto com visualização e menção @",
+      "Paleta de comandos (Ctrl+Shift+P): ações, conversas e arquivos"
+    ]
+  },
   {
     "version": "2.4.0",
     "date": "2026-12-17",
@@ -1347,6 +1407,126 @@ $("aboutBtn").onclick = () => {
   panel.hidden = !panel.hidden;
   if (!panel.hidden) renderAbout();
 };
+
+
+// Explorador de arquivos do projeto
+let filesPath = "";
+async function renderFiles(path = filesPath) {
+  filesPath = path;
+  const panel = document.getElementById("filesPanel");
+  const data = await api(`/api/tree?cwd=${encodeURIComponent(settings.cwd || "")}&path=${encodeURIComponent(path)}`);
+  const crumbs = path ? path.split("/") : [];
+  panel.innerHTML = `<div class="kind">📁 Arquivos</div>
+    <div class="files-crumbs"><button type="button" class="chip-btn" data-crumb="">raiz</button>${
+      crumbs.map((c, i) => ` / <button type="button" class="chip-btn" data-crumb="${esc(crumbs.slice(0, i + 1).join("/"))}">${esc(c)}</button>`).join("")}</div>
+    <div class="files-list">${data.entries.map((e) =>
+      `<button type="button" class="file-row" data-path="${esc(e.path)}" data-dir="${e.dir ? "1" : ""}">
+         <span>${e.dir ? "📁" : "📄"}</span><span class="file-name">${esc(e.name)}</span></button>`).join("")
+      || '<div class="muted small">Pasta vazia.</div>'}</div>
+    <div id="fileView"></div>`;
+  panel.querySelectorAll("[data-crumb]").forEach((b) => { b.onclick = () => renderFiles(b.dataset.crumb).catch(showError); });
+  panel.querySelectorAll(".file-row").forEach((b) => {
+    b.onclick = () => (b.dataset.dir ? renderFiles(b.dataset.path) : viewFile(b.dataset.path)).catch(showError);
+  });
+}
+async function viewFile(path) {
+  const view = document.getElementById("fileView");
+  const data = await api(`/api/read-file?cwd=${encodeURIComponent(settings.cwd || "")}&path=${encodeURIComponent(path)}`);
+  view.innerHTML = `<div class="files-crumbs"><strong>${esc(path)}</strong>
+      <button type="button" class="chip-btn" id="mentionFileBtn">Mencionar @ no prompt</button>
+      <button type="button" class="chip-btn" id="copyPathBtn">Copiar caminho</button></div>
+    <pre class="file-content">${esc(data.content)}</pre>`;
+  document.getElementById("mentionFileBtn").onclick = () => {
+    els.prompt.value = `${els.prompt.value} @${path} `.trimStart();
+    els.prompt.dispatchEvent(new Event("input"));
+    els.prompt.focus();
+  };
+  document.getElementById("copyPathBtn").onclick = async () => {
+    await navigator.clipboard.writeText(path);
+    banner("Caminho copiado.", true);
+  };
+}
+$("filesBtn").onclick = async () => {
+  const panel = document.getElementById("filesPanel");
+  panel.hidden = !panel.hidden;
+  if (!panel.hidden) { try { await renderFiles(""); } catch (err) { showError(err); } }
+};
+
+// Paleta de comandos (Ctrl+Shift+P)
+let paletteItems = [];
+let paletteIdx = 0;
+function paletteActions() {
+  return [
+    { label: "Nova conversa", run: () => newThread() },
+    { label: "Abrir terminal", run: () => $("termBtn").click() },
+    { label: "Novo terminal (aba)", run: async () => { document.getElementById("termPanel").hidden = false; await createTermTab(); } },
+    { label: "Arquivos do projeto", run: () => $("filesBtn").click() },
+    { label: "Painel git", run: () => $("gitBtn").click() },
+    { label: "Uso e créditos", run: () => $("usageChip").click() },
+    { label: "Configurações", run: () => $("settingsBtn").click() },
+    { label: "Sobre / changelog", run: () => $("aboutBtn").click() },
+    { label: "Compactar conversa (/compact)", run: () => { els.prompt.value = "/compact"; } },
+    { label: "Revisar mudanças (/review)", run: () => { els.prompt.value = "/review"; } },
+  ];
+}
+async function renderPalette(query) {
+  const q = query.trim().toLowerCase();
+  let items = paletteActions().filter((a) => !q || a.label.toLowerCase().includes(q));
+  if (q) {
+    for (const th of threads.filter((x) => threadTitle(x).toLowerCase().includes(q)).slice(0, 5)) {
+      items.push({ label: `Conversa: ${threadTitle(th)}`, run: () => openThread(th.id) });
+    }
+    try {
+      const data = await api(`/api/files?cwd=${encodeURIComponent(settings.cwd || "")}&q=${encodeURIComponent(query)}`);
+      for (const f of (data.files || data.entries || []).slice(0, 6)) {
+        const path = typeof f === "string" ? f : f.path;
+        if (path) items.push({ label: `Arquivo: ${path}`, run: async () => {
+          document.getElementById("filesPanel").hidden = false;
+          await renderFiles(path.split("/").slice(0, -1).join("/"));
+          await viewFile(path);
+        } });
+      }
+    } catch { /* busca de arquivos é opcional */ }
+  }
+  paletteItems = items.slice(0, 14);
+  paletteIdx = 0;
+  const list = document.getElementById("paletteList");
+  list.innerHTML = paletteItems.map((item, i) =>
+    `<button type="button" class="palette-item${i === paletteIdx ? " active" : ""}" data-palette="${i}">${esc(item.label)}</button>`).join("")
+    || '<div class="muted small" style="padding:10px">Nada encontrado.</div>';
+  list.querySelectorAll("[data-palette]").forEach((b) => {
+    b.onclick = () => runPalette(Number(b.dataset.palette));
+  });
+}
+function runPalette(idx) {
+  const item = paletteItems[idx];
+  closePalette();
+  if (item) Promise.resolve(item.run()).catch(showError);
+}
+function openPalette() {
+  const palette = document.getElementById("palette");
+  palette.hidden = false;
+  const input = document.getElementById("paletteInput");
+  input.value = "";
+  renderPalette("").catch(() => {});
+  input.focus();
+}
+function closePalette() { document.getElementById("palette").hidden = true; }
+document.getElementById("paletteInput").addEventListener("input", (e) => renderPalette(e.target.value).catch(() => {}));
+document.getElementById("paletteInput").addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown") { e.preventDefault(); paletteIdx = Math.min(paletteItems.length - 1, paletteIdx + 1); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); paletteIdx = Math.max(0, paletteIdx - 1); }
+  else if (e.key === "Enter") { e.preventDefault(); runPalette(paletteIdx); return; }
+  else if (e.key === "Escape") { closePalette(); return; }
+  else return;
+  document.querySelectorAll(".palette-item").forEach((el, i) => el.classList.toggle("active", i === paletteIdx));
+});
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "p") {
+    e.preventDefault();
+    document.getElementById("palette").hidden ? openPalette() : closePalette();
+  }
+});
 
 async function updateCwdLabel() {
   els.cwdLabel.textContent = settings.cwd || "";

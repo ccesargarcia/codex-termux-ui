@@ -162,6 +162,12 @@ try {
   }
   assert(termSeen, "saída do terminal chega pela SSE");
   await api("/api/terminal/stop", { method: "POST", body: "{}" });
+  const tree = await api(`/api/tree?cwd=${encodeURIComponent(ROOT)}`);
+  assert(tree.status === 200 && tree.data.entries.some((e) => e.name === "server.mjs"), "tree lista o projeto");
+  const read = await api(`/api/read-file?cwd=${encodeURIComponent(ROOT)}&path=package.json`);
+  assert(read.status === 200 && read.data.content.includes("codex-termux-ui"), "read-file lê arquivo do projeto");
+  const escape = await api(`/api/read-file?cwd=${encodeURIComponent(ROOT)}&path=${encodeURIComponent("../package.json")}`);
+  assert(escape.status === 403, "read-file bloqueia fuga do projeto");
 
   console.log("\nSMOKE OK");
 } finally {

@@ -28,6 +28,8 @@ mesma interface JSON-RPC que alimenta a extensão do VS Code — então você te
 - anexo de imagens (📎, colar da área de transferência ou arrastar; até 4 por mensagem, 12 MB cada), enviadas ao Codex como `localImage`;
 - redesign visual estilo Muse web: tela inicial com saudação e sugestões,
   composer em pílula e indicador de pensamento animado;
+- abas de terminal (vários shells), explorador de arquivos com visualização
+  e menção `@`, paleta de comandos (Ctrl+Shift+P);
 - sem selecionar nada, vale o seu `~/.codex/config.toml` e o login que você já usa no CLI.
 
 Zero dependências npm: só Node ≥ 18 (xterm.js vendorizado; python3 é

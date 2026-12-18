@@ -17,7 +17,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "2.4.0";
+const VERSION = "2.5.0";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -295,8 +295,8 @@ const INDEX_HTML = `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
-<link rel="stylesheet" href="/styles.css?v=2.4.0">
-<link rel="stylesheet" href="/vendor/xterm.css?v=2.4.0">
+<link rel="stylesheet" href="/styles.css?v=2.5.0">
+<link rel="stylesheet" href="/vendor/xterm.css?v=2.5.0">
 </head>
 <body>
 <div id="app">
@@ -330,6 +330,7 @@ const INDEX_HTML = `<!doctype html>
       <span id="statusDot" class="dot idle" title="Status"></span>
       <button id="usageChip" class="btn ghost small" type="button" title="Uso e créditos">📊 uso</button>
       <button id="gitBtn" class="icon-btn" type="button" aria-label="Git e diff" title="Git e diff">⎇</button>
+      <button id="filesBtn" class="icon-btn" type="button" aria-label="Arquivos do projeto" title="Arquivos do projeto">📁</button>
       <button id="termBtn" class="icon-btn" type="button" aria-label="Terminal integrado" title="Terminal integrado">&gt;_</button>
       <button id="settingsBtn" class="icon-btn" type="button" aria-label="Configurações">⚙</button>
     </header>
@@ -408,11 +409,13 @@ const INDEX_HTML = `<!doctype html>
     </section>
     <section id="usagePanel" class="panel" hidden></section>
     <section id="gitPanel" class="panel" hidden></section>
+    <section id="filesPanel" class="panel" hidden></section>
     <section id="termPanel" class="panel" hidden>
       <div class="term-head"><span class="kind">Terminal</span><span id="termCwd" class="muted small"></span>
         <button id="termInterruptBtn" class="btn ghost small" type="button" title="Ctrl+C">Ctrl+C</button>
         <button id="termClearBtn" class="btn ghost small" type="button">Limpar</button>
         <button id="termRestartBtn" class="btn ghost small" type="button">Reiniciar shell</button></div>
+      <div id="termTabs" class="term-tabs"></div>
       <div id="termResize" title="Arraste para redimensionar o terminal (clique duplo restaura)"></div>
       <div id="termContainer"></div>
       <pre id="termOutput" aria-live="polite" hidden></pre>
@@ -442,9 +445,13 @@ const INDEX_HTML = `<!doctype html>
     <div id="composerHint" class="muted small"></div>
   </main>
 </div>
-<script src="/vendor/xterm.js?v=2.4.0"></script>
-<script src="/vendor/addon-fit.js?v=2.4.0"></script>
-<script src="/app.js?v=2.4.0"></script>
+<script src="/vendor/xterm.js?v=2.5.0"></script>
+<script src="/vendor/addon-fit.js?v=2.5.0"></script>
+<script src="/app.js?v=2.5.0"></script>
+<div id="palette" hidden role="dialog" aria-label="Paleta de comandos">
+  <input id="paletteInput" type="text" placeholder="Buscar ação, conversa ou arquivo…" autocomplete="off">
+  <div id="paletteList"></div>
+</div>
 <div id="threadMenu" hidden role="menu" aria-label="Opções da conversa"></div>
 <div id="imageModal" hidden role="dialog" aria-modal="true" aria-label="Imagem ampliada">
   <div class="image-modal-bar">
@@ -652,48 +659,54 @@ function gitBranch(dir) {
 // Terminal integrado: shell do usuário com saída via SSE. Sem dependências:
 // usa `script` (util-linux) para alocar um PTY quando disponível; senão, pipes.
 const terminal = {
-  proc: null, cwd: null,
-  start(cwd, cols = 100, rows = 28) {
-    this.stop();
+  sessions: new Map(),
+  start(id = "main", cwd, cols = 100, rows = 28) {
+    this.stop(id);
     const shell = process.env.SHELL || "bash";
     const dir = cwd && existsSync(cwd) ? cwd : args.cwd;
-    this.cwd = dir;
-    const emit = (chunk) => bridge.emit({ kind: "terminal", data: Buffer.from(chunk).toString("base64") });
+    const session = { proc: null, cwd: dir };
+    this.sessions.set(id, session);
+    const emit = (chunk) => bridge.emit({ kind: "terminal", id, data: Buffer.from(chunk).toString("base64") });
     const wire = (proc) => {
-      this.proc = proc;
+      session.proc = proc;
       proc.stdout.on("data", emit);
       proc.stderr.on("data", emit);
       proc.on("exit", (code) => {
-        if (this.proc === proc) bridge.emit({ kind: "terminal", data: Buffer.from(`\r\n[shell encerrado: ${code}]\r\n`).toString("base64") });
+        if (session.proc === proc) emit(Buffer.from(`\r\n[shell encerrado: ${code}]\r\n`));
       });
     };
-    // PTY de verdade via python3 (stdlib), com resize pelo fd 3.
     const proc = spawn("python3", [join(ROOT, "terminal-pty.py"), String(cols), String(rows), shell],
       { cwd: dir, env: { ...process.env, TERM: "xterm-256color" }, stdio: ["pipe", "pipe", "pipe", "pipe"] });
     wire(proc);
     proc.on("error", () => {
-      // Sem python3: cai para `script` (PTY sem resize) ou shell com pipes.
-      if (this.proc !== proc) return;
+      if (session.proc !== proc) return;
       const fallback = spawn("script", ["-q", "-c", shell, "/dev/null"],
         { cwd: dir, env: { ...process.env, TERM: "xterm-256color" }, stdio: ["pipe", "pipe", "pipe"] });
       wire(fallback);
       fallback.on("error", () => {
-        if (this.proc !== fallback) return;
+        if (session.proc !== fallback) return;
         wire(spawn(shell, [], { cwd: dir, env: process.env, stdio: ["pipe", "pipe", "pipe"] }));
       });
     });
-    return { cwd: dir, shell };
+    return { id, cwd: dir, shell };
   },
-  input(data) {
-    if (!this.proc?.stdin.writable) throw new Error("Terminal não está rodando. Abra o painel para iniciar.");
-    this.proc.stdin.write(data);
+  input(id = "main", data) {
+    const session = this.sessions.get(id);
+    if (!session?.proc?.stdin.writable) throw new Error("Terminal não está rodando. Abra o painel para iniciar.");
+    session.proc.stdin.write(data);
   },
-  resize(cols, rows) {
-    const fd3 = this.proc?.stdio?.[3];
+  resize(id = "main", cols, rows) {
+    const fd3 = this.sessions.get(id)?.proc?.stdio?.[3];
     if (fd3?.writable) fd3.write(`${cols} ${rows}\n`);
   },
-  stop() {
-    if (this.proc) { try { this.proc.kill(); } catch { /* noop */ } this.proc = null; }
+  stop(id) {
+    if (id === undefined) {
+      for (const key of [...this.sessions.keys()]) this.stop(key);
+      return;
+    }
+    const session = this.sessions.get(id);
+    if (session?.proc) { try { session.proc.kill(); } catch { /* noop */ } }
+    this.sessions.delete(id);
   },
 };
 
@@ -810,26 +823,53 @@ const server = http.createServer(async (req, res) => {
         return;
       }
       if (req.method === "POST" && url.pathname === "/api/terminal/start") {
-        const { cwd, cols, rows } = await readBody(req).catch(() => ({}));
-        return sendJson(res, 200, terminal.start(
+        const { id, cwd, cols, rows } = await readBody(req).catch(() => ({}));
+        return sendJson(res, 200, terminal.start(String(id || "main").slice(0, 40),
           cwd ? resolve(String(cwd).replace(/^~(?=$|\/)/, homedir())) : null,
           Math.min(400, Math.max(20, Number(cols) || 100)),
           Math.min(200, Math.max(5, Number(rows) || 28))));
       }
       if (req.method === "POST" && url.pathname === "/api/terminal/input") {
-        const { data } = await readBody(req);
-        terminal.input(String(data ?? ""));
+        const { id, data } = await readBody(req);
+        terminal.input(String(id || "main"), String(data ?? ""));
         return sendJson(res, 200, { ok: true });
       }
       if (req.method === "POST" && url.pathname === "/api/terminal/resize") {
-        const { cols, rows } = await readBody(req);
-        terminal.resize(Math.min(400, Math.max(20, Number(cols) || 100)),
+        const { id, cols, rows } = await readBody(req);
+        terminal.resize(String(id || "main"),Math.min(400, Math.max(20, Number(cols) || 100)),
                         Math.min(200, Math.max(5, Number(rows) || 28)));
         return sendJson(res, 200, { ok: true });
       }
       if (req.method === "POST" && url.pathname === "/api/terminal/stop") {
-        terminal.stop();
+        const { id } = await readBody(req).catch(() => ({}));
+        terminal.stop(id ? String(id) : undefined);
         return sendJson(res, 200, { ok: true });
+      }
+      if (req.method === "GET" && (url.pathname === "/api/tree" || url.pathname === "/api/read-file")) {
+        const rawCwd = url.searchParams.get("cwd") || args.cwd;
+        const cwd = resolve(rawCwd.replace(/^~(?=$|\/)/, homedir()));
+        const rel = url.searchParams.get("path") || "";
+        const target = resolve(join(cwd, rel));
+        if (target !== cwd && !target.startsWith(cwd + sep)) {
+          return sendJson(res, 403, { error: "Caminho fora do projeto." });
+        }
+        let st;
+        try { st = statSync(target); } catch { return sendJson(res, 404, { error: "Não encontrado." }); }
+        if (url.pathname === "/api/tree") {
+          if (!st.isDirectory()) return sendJson(res, 400, { error: "Não é uma pasta." });
+          const entries = readdirSync(target, { withFileTypes: true })
+            .filter((e) => e.name !== ".git")
+            .map((e) => ({ name: e.name, dir: e.isDirectory(),
+              path: rel ? `${rel}/${e.name}` : e.name }))
+            .sort((a, b) => Number(b.dir) - Number(a.dir) || a.name.localeCompare(b.name))
+            .slice(0, 500);
+          return sendJson(res, 200, { cwd, path: rel, entries });
+        }
+        if (!st.isFile()) return sendJson(res, 400, { error: "Não é um arquivo." });
+        if (st.size > 262_144) return sendJson(res, 413, { error: "Arquivo grande demais para visualizar (limite 256 KB)." });
+        const buf = readFileSync(target);
+        if (buf.includes(0)) return sendJson(res, 415, { error: "Arquivo binário." });
+        return sendJson(res, 200, { path: rel, content: buf.toString("utf8"), size: st.size });
       }
       return sendJson(res, 404, { error: "Rota não encontrada." });
     }

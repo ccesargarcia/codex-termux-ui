@@ -384,7 +384,7 @@ test("terminal redimensionável: alça, persistência e fit", () => {
 
 test("versão e changelog dentro da ferramenta", () => {
   assert.ok(Array.isArray(T.CHANGELOG) && T.CHANGELOG.length >= 10);
-  assert.equal(T.CHANGELOG[0].version, "2.4.0");
+  assert.equal(T.CHANGELOG[0].version, "2.5.0");
   assert.match(serverSource, /id="aboutBtn"/);
   assert.match(serverSource, /id="aboutPanel"/);
   assert.match(appSource, /renderAbout/);
@@ -412,4 +412,16 @@ test("redesign Muse web: welcome com sugestões e composer em pílula", () => {
   assert.match(appSource, /thinking-dot/);
   assert.match(cssSource, /\.welcome-card/);
   assert.match(cssSource, /#composer \{ background: var\(--panel\); border: 1px solid var\(--border\); border-radius: 24px;/);
+});
+
+test("pacote 1: abas de terminal, explorador e paleta", () => {
+  assert.match(appSource, /createTermTab/);
+  assert.match(appSource, /closeTermTab/);
+  assert.match(appSource, /renderFiles/);
+  assert.match(appSource, /openPalette/);
+  assert.match(serverSource, /\/api\/tree/);
+  assert.match(serverSource, /\/api\/read-file/);
+  assert.match(serverSource, /sessions: new Map/);
+  assert.match(cssSource, /\.term-tab/);
+  assert.match(cssSource, /#palette/);
 });

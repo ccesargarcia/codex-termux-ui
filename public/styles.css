@@ -431,3 +431,29 @@ label > input, label > select { margin-top: 4px; color: var(--text); }
 @keyframes thinkingPulse { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.15); } }
 .card, .approval, .panel, #settingsPanel { border-radius: 16px; }
 .thread-item { border-radius: 12px; }
+
+.term-tabs { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.term-tab { display: inline-flex; align-items: center; border: 1px solid var(--border);
+  border-radius: 999px; overflow: hidden; background: var(--panel2); }
+.term-tab.active { border-color: var(--accent); }
+.term-tab-label, .term-tab-close { background: transparent; border: 0; color: var(--text);
+  cursor: pointer; padding: 5px 6px 5px 12px; font-size: 13px; }
+.term-tab-close { padding: 5px 10px 5px 2px; color: var(--muted); }
+.term-instance { height: 100%; }
+.term-instance[hidden] { display: none; }
+.files-crumbs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.files-list { display: grid; gap: 2px; max-height: 36dvh; overflow-y: auto; }
+.file-row { display: flex; gap: 8px; align-items: center; background: transparent; border: 0;
+  color: var(--text); padding: 7px 8px; border-radius: 10px; cursor: pointer; text-align: left; font-size: 14px; }
+.file-row:hover { background: var(--panel2); }
+.file-content { background: var(--code-bg); color: #e6edf3; border-radius: 12px; padding: 12px;
+  overflow: auto; max-height: 40dvh; font-size: 13px; line-height: 1.5; }
+#palette { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.45);
+  display: flex; flex-direction: column; align-items: center; padding: 10dvh 14px 14px; }
+#palette[hidden] { display: none; }
+#paletteInput { max-width: 560px; width: 100%; border-radius: 14px 14px 0 0; font-size: 16px; padding: 14px; }
+#paletteList { max-width: 560px; width: 100%; background: var(--panel); border: 1px solid var(--border);
+  border-top: 0; border-radius: 0 0 14px 14px; overflow: hidden; display: grid; }
+.palette-item { background: transparent; border: 0; color: var(--text); text-align: left;
+  padding: 11px 14px; cursor: pointer; font-size: 14.5px; }
+.palette-item.active, .palette-item:hover { background: var(--panel2); }
