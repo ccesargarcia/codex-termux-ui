@@ -47,6 +47,7 @@ const items = new Map(); // itemId -> {data, el}
 let tempUserEl = null;
 let pendingAttachments = []; // {file, url}
 let thinkingEl = null;
+let usageSeq = 0;
 
 function esc(s) {
   return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1210,6 +1211,13 @@ $("termRestartBtn").onclick = async () => {
 
 const CHANGELOG = [
   {
+    "version": "2.5.1",
+    "date": "2026-12-17",
+    "items": [
+      "Correção do erro 'usageSeq before initialization' que impedia carregar as conversas"
+    ]
+  },
+  {
     "version": "2.5.0",
     "date": "2026-12-17",
     "items": [
@@ -1446,11 +1454,11 @@ async function viewFile(path) {
     banner("Caminho copiado.", true);
   };
 }
-$("filesBtn").onclick = async () => {
+document.getElementById("filesBtn") && ($("filesBtn").onclick = async () => {
   const panel = document.getElementById("filesPanel");
   panel.hidden = !panel.hidden;
   if (!panel.hidden) { try { await renderFiles(""); } catch (err) { showError(err); } }
-};
+});
 
 // Paleta de comandos (Ctrl+Shift+P)
 let paletteItems = [];
@@ -1512,8 +1520,8 @@ function openPalette() {
   input.focus();
 }
 function closePalette() { document.getElementById("palette").hidden = true; }
-document.getElementById("paletteInput").addEventListener("input", (e) => renderPalette(e.target.value).catch(() => {}));
-document.getElementById("paletteInput").addEventListener("keydown", (e) => {
+document.getElementById("paletteInput")?.addEventListener("input", (e) => renderPalette(e.target.value).catch(() => {}));
+document.getElementById("paletteInput")?.addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown") { e.preventDefault(); paletteIdx = Math.min(paletteItems.length - 1, paletteIdx + 1); }
   else if (e.key === "ArrowUp") { e.preventDefault(); paletteIdx = Math.max(0, paletteIdx - 1); }
   else if (e.key === "Enter") { e.preventDefault(); runPalette(paletteIdx); return; }
@@ -1935,7 +1943,6 @@ function renderUsagePanel() {
     ? `Janela principal: ${Math.round(primary.usedPercent)}% usado · ${fmtReset(primary.resetsAt)}`
     : "Uso e créditos";
 }
-let usageSeq = 0;
 async function refreshUsage() {
   const seq = ++usageSeq;
   const [account, rateLimits, usage] = await Promise.all([

@@ -384,7 +384,7 @@ test("terminal redimensionável: alça, persistência e fit", () => {
 
 test("versão e changelog dentro da ferramenta", () => {
   assert.ok(Array.isArray(T.CHANGELOG) && T.CHANGELOG.length >= 10);
-  assert.equal(T.CHANGELOG[0].version, "2.5.0");
+  assert.equal(T.CHANGELOG[0].version, "2.5.1");
   assert.match(serverSource, /id="aboutBtn"/);
   assert.match(serverSource, /id="aboutPanel"/);
   assert.match(appSource, /renderAbout/);
@@ -424,4 +424,13 @@ test("pacote 1: abas de terminal, explorador e paleta", () => {
   assert.match(serverSource, /sessions: new Map/);
   assert.match(cssSource, /\.term-tab/);
   assert.match(cssSource, /#palette/);
+});
+
+test("regressão usageSeq: declarado no bloco de estado inicial", () => {
+  const decl = appSource.indexOf("let usageSeq = 0;");
+  const boot = appSource.indexOf("(async function boot()");
+  const refresh = appSource.indexOf("async function refreshUsage()");
+  assert.ok(decl > 0 && decl < 3000, "usageSeq declarado cedo");
+  assert.ok(decl < refresh && decl < boot);
+  assert.equal(appSource.match(/let usageSeq/g).length, 1);
 });
