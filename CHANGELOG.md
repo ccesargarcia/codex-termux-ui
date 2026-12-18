@@ -2,6 +2,11 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.8.0 — 2026-12-17
+
+- Inglês também nas mensagens dinâmicas principais (status, aprovações, boas-vindas)
+- Screenshot demo atualizado com o visual atual
+
 ## v2.7.1 — 2026-12-17
 
 - Inglês completo nos rótulos da interface ao trocar o idioma

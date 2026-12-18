@@ -1205,6 +1205,14 @@ $("termRestartBtn").onclick = async () => {
 
 const CHANGELOG = [
   {
+    "version": "2.8.0",
+    "date": "2026-12-17",
+    "items": [
+      "Inglês também nas mensagens dinâmicas principais (status, aprovações, boas-vindas)",
+      "Screenshot demo atualizado com o visual atual"
+    ]
+  },
+  {
     "version": "2.7.1",
     "date": "2026-12-17",
     "items": [
@@ -1499,7 +1507,7 @@ async function viewFile(path) {
   };
   document.getElementById("copyPathBtn").onclick = async () => {
     await navigator.clipboard.writeText(path);
-    banner("Caminho copiado.", true);
+    banner(t("Caminho copiado."), true);
   };
 }
 document.getElementById("filesBtn") && ($("filesBtn").onclick = async () => {
@@ -2434,7 +2442,7 @@ function showError(err) {
 // Busca na conversa, fonte e aviso de release
 // ---------------------------------------------------------------------------
 function searchInConversation() {
-  const q = prompt("Buscar nesta conversa:");
+  const q = prompt(t("Buscar nesta conversa:"));
   if (!q) return;
   const found = window.find ? window.find(q) : false;
   if (!found) banner(`Não achei "${q}" na parte visível da conversa.`, true);
