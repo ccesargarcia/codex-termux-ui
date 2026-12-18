@@ -2532,8 +2532,12 @@ function applyLanguage() {
     const key = el.dataset.i18n;
     el.textContent = dict[key] || key;
   });
-  const prompt = document.getElementById("promptInput");
-  if (prompt) prompt.placeholder = dict["Peça algo ao Codex…  (@ arquivo · /help)"] || "Peça algo ao Codex…  (@ arquivo · /help)";
+  for (const [id, key] of [["promptInput", "Peça algo ao Codex…  (@ arquivo · /help)"],
+      ["threadSearch", "Buscar conversas…"], ["termInput", "comando… (Enter executa, ↑ histórico)"],
+      ["paletteInput", "Buscar ação, conversa ou arquivo…"]]) {
+    const el = document.getElementById(id);
+    if (el) el.placeholder = dict[key] || key;
+  }
 }
 function applyFontSize() {
   const size = settings.fontSize || 15;
