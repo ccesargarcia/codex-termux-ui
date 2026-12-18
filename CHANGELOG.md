@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.9.0 — 2026-12-17
+
+- Auditoria completa de tradução: mensagens, status e avisos em inglês
+
 ## v2.8.7 — 2026-12-17
 
 - Painel de uso e créditos inteiro em inglês ao trocar o idioma

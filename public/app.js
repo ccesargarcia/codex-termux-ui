@@ -57,14 +57,14 @@ function banner(message, info = false) {
   if (!message) { els.banner.hidden = true; return; }
   els.banner.hidden = false;
   els.banner.className = info ? "info" : "";
-  els.banner.textContent = message;
+  els.banner.textContent = tr(message);
 }
 function setStatus(kind, label) {
   els.statusDot.className = `dot ${kind}`;
   els.statusDot.title = label || kind;
   els.hint.textContent = running
-    ? "Codex trabalhando… enviar agora direciona o turno atual (steer)."
-    : (label || "");
+    ? tr("Codex trabalhando… enviar agora direciona o turno atual (steer).")
+    : tr(label || "");
   els.stopBtn.hidden = !running;
   els.queueBtn.hidden = !running;
   els.sendBtn.textContent = running ? tr("Direcionar") : tr("Enviar");
@@ -1204,6 +1204,13 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "2.9.0",
+    "date": "2026-12-17",
+    "items": [
+      "Auditoria completa de tradução: mensagens, status e avisos em inglês"
+    ]
+  },
   {
     "version": "2.8.7",
     "date": "2026-12-17",
@@ -2555,6 +2562,53 @@ const I18N = {
     "📝 Resumir o estado": "📝 Summarize the state", "🚀 Próxima melhoria": "🚀 Next improvement",
     "📌 Fixadas": "📌 Pinned", "Recentes": "Recent",
     "uso": "usage",
+    "A UI não voltou em 20s. Confira a sessão do Termux.": "The UI did not come back in 20s. Check the Termux session.",
+    "Abra ou crie uma conversa primeiro.": "Open or create a conversation first.",
+    "Aguardando a UI local subir…": "Waiting for the local UI to start…",
+    "Ainda não há resposta do Codex nesta conversa.": "No Codex reply in this conversation yet.",
+    "Aprovação aguardando na UI.": "Approval waiting in the UI.",
+    "Arquivar esta conversa? Ela sai desta lista e fica na aba Arquivadas, onde dá para desarquivar.": "Archive this conversation? It leaves this list and stays in the Archived tab, where you can unarchive it.",
+    "Codex precisa de você": "Codex needs you",
+    "Codex trabalhando… enviar agora direciona o turno atual (steer).": "Codex is working… sending now steers the current turn.",
+    "Compactação solicitada.": "Compaction requested.",
+    "Conversa sem itens visíveis. Envie uma mensagem para continuar.": "Conversation with no visible items. Send a message to continue.",
+    "Erro na fila — item marcado; remova com ✕ ou reenvie manualmente.": "Queue error — item marked; remove with ✕ or resend manually.",
+    "Erro — veja o aviso acima.": "Error — see the notice above.",
+    "Este navegador não expõe reconhecimento de voz para a página. Abre a UI no Chrome, ou usa o microfone do teclado (Gboard/Samsung) no campo de mensagem.": "This browser does not expose speech recognition to the page. Open the UI in Chrome, or use the keyboard microphone (Gboard/Samsung) in the message field.",
+    "Este navegador não suporta manter a tela acesa pela página.": "This browser does not support keeping the screen awake from the page.",
+    "Fork criado: você está na cópia, o histórico original ficou intacto.": "Fork created: you are in the copy, the original history is intact.",
+    "Gerando imagem…": "Generating image…",
+    "Imagem gerada (sem prévia disponível).": "Generated image (no preview available).",
+    "Microfone bloqueado para esta página. Libera a permissão de microfone do navegador para 127.0.0.1 e tenta de novo.": "Microphone blocked for this page. Allow the browser microphone permission for 127.0.0.1 and try again.",
+    "Máximo de 4 imagens por mensagem.": "Maximum of 4 images per message.",
+    "Notificações ativadas: aviso ao concluir turno e ao pedir aprovação, com a aba em segundo plano.": "Notifications on: alert when a turn finishes or approval is requested, with the tab in the background.",
+    "Não consegui falar com a UI local. Confira se o codex-ui está rodando no Termux e recarregue.": "Could not reach the local UI. Check that codex-ui is running in Termux and reload.",
+    "Não consegui falar com a UI local.": "Could not reach the local UI.",
+    "O Codex está perguntando": "Codex is asking",
+    "O navegador bloqueou a cópia automática. Selecione o texto manualmente.": "The browser blocked automatic copying. Select the text manually.",
+    "Opções da conversa": "Conversation options",
+    "Outra resposta…": "Other answer…",
+    "Ouvindo… fale o prompt e toque em ⏹ para parar.": "Listening… speak the prompt and tap ⏹ to stop.",
+    "Pasta não encontrada no Termux — confira o caminho.": "Folder not found in Termux — check the path.",
+    "Permissão de notificação negada. Libera nas configurações do navegador para 127.0.0.1 se quiser ativar.": "Notification permission denied. Allow it in the browser settings for 127.0.0.1 if you want to enable it.",
+    "Reconectando à UI local…": "Reconnecting to the local UI…",
+    "Reiniciando a UI…": "Restarting the UI…",
+    "Reiniciando o codex app-server…": "Restarting the codex app-server…",
+    "Reiniciar a UI com o código instalado mais recente? A página recarrega sozinha; conversas e token continuam os mesmos.": "Restart the UI with the latest installed code? The page reloads itself; conversations and token stay the same.",
+    "Renomear…": "Rename…",
+    "Sem login detectado — rode codex login no Termux.": "No login detected — run codex login in Termux.",
+    "Sem login no Codex — rode `codex login` no Termux.": "Not logged in to Codex — run `codex login` in Termux.",
+    "Última resposta copiada.": "Last reply copied.",
+    "⚠ Pedido de outra conversa (turno em segundo plano).": "⚠ Request from another conversation (background turn).",
+    "📌 Fixar no topo": "📌 Pin to top",
+    "sem créditos": "no credits",
+    "disponíveis": "available",
+    "crédito": "credit",
+    "Raciocínio (resumo)": "Reasoning (summary)",
+    "Alterações em arquivos": "File changes",
+    "Revisão": "Review",
+    "Comando": "Command",
+    "Copiar": "Copy",
     "semanal": "weekly", "semanas": "weeks",
     "Atualizar": "Refresh", "Janela principal": "Primary window", "Janela secundária": "Secondary window",
     "Limite individual": "Individual limit", "Créditos": "Credits", "Resets disponíveis": "Available resets",
