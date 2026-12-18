@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.4.0 — 2026-12-17
+
+- Redesign visual estilo Muse web: tela inicial com saudação e sugestões, composer em pílula, respostas mais limpas e indicador de pensamento animado
+
 ## v2.3.0 — 2026-12-16
 
 - Formulário para pedidos de servidores MCP (elicitation), com Enviar/Recusar/Cancelar

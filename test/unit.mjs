@@ -74,7 +74,7 @@ sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(
-  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText, itemHtml, generatedImageSrc, imageDownloadName, threadMenuActions, commandOpenState, commandToggles, stripAnsi, sortThreads, settings, CHANGELOG,
+  appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText, itemHtml, generatedImageSrc, imageDownloadName, threadMenuActions, commandOpenState, commandToggles, stripAnsi, sortThreads, settings, CHANGELOG, WELCOME_SUGGESTIONS,
     fmtNum, fmtWindow, fmtReset, parseSnippets, diffHtml, userText, respond, settings };`,
   sandbox,
 );
@@ -384,7 +384,7 @@ test("terminal redimensionável: alça, persistência e fit", () => {
 
 test("versão e changelog dentro da ferramenta", () => {
   assert.ok(Array.isArray(T.CHANGELOG) && T.CHANGELOG.length >= 10);
-  assert.equal(T.CHANGELOG[0].version, "2.3.0");
+  assert.equal(T.CHANGELOG[0].version, "2.4.0");
   assert.match(serverSource, /id="aboutBtn"/);
   assert.match(serverSource, /id="aboutPanel"/);
   assert.match(appSource, /renderAbout/);
@@ -404,4 +404,12 @@ test("elicitation MCP: formulário com enviar/recusar/cancelar", () => {
   assert.match(appSource, /action: "decline"/);
   assert.match(appSource, /data-elicit/);
   assert.match(cssSource, /\.approval \{ box-sizing: border-box; overflow-wrap: anywhere; \}/);
+});
+
+test("redesign Muse web: welcome com sugestões e composer em pílula", () => {
+  assert.ok(T.WELCOME_SUGGESTIONS.length >= 4);
+  assert.match(appSource, /renderWelcome/);
+  assert.match(appSource, /thinking-dot/);
+  assert.match(cssSource, /\.welcome-card/);
+  assert.match(cssSource, /#composer \{ background: var\(--panel\); border: 1px solid var\(--border\); border-radius: 24px;/);
 });

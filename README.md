@@ -38,6 +38,8 @@ already use in the CLI.
 - Keyboard shortcuts (Ctrl+K search, Alt+N new, Ctrl+. stop, Alt+C copy last
   answer, Ctrl+/ settings, Esc close), editable prompt snippets, export
   conversation as Markdown, completion notifications, keep-screen-awake
+- Muse web-style redesign: welcome screen with suggestions, pill composer,
+  animated thinking indicator
 - Recent projects, clickable skills, MCP server status
 - **About panel** (ℹ in the sidebar footer): installed version and the full
   changelog, also kept in [CHANGELOG.md](CHANGELOG.md)

@@ -313,8 +313,8 @@ function removeEmpty() { els.transcript.querySelector(".empty")?.remove(); }
 function showThinking() {
   if (thinkingEl) return;
   thinkingEl = document.createElement("div");
-  thinkingEl.className = "card muted small";
-  thinkingEl.textContent = "Codex trabalhando…";
+  thinkingEl.className = "thinking";
+  thinkingEl.innerHTML = `<span class="thinking-dot"></span><span class="thinking-dot"></span><span class="thinking-dot"></span><span class="muted small">Codex trabalhando</span>`;
   els.transcript.appendChild(thinkingEl);
   scrollBottom();
 }
@@ -529,6 +529,36 @@ async function openThread(threadId) {
   scrollBottom(true);
   processQueue();
 }
+
+const WELCOME_SUGGESTIONS = [
+  ["🔍 Revisar o diff", "Revise o diff atual e aponte problemas reais, sem reescrever nada ainda."],
+  ["🧪 Rodar os testes", "Rode os testes do projeto e corrija o que falhar."],
+  ["🧭 Explicar o projeto", "Explique a estrutura deste projeto e onde fica cada parte."],
+  ["🐛 Caçar bugs", "Faça uma análise geral do código para encontrar bugs."],
+  ["📝 Resumir o estado", "Resuma o estado atual do projeto e o próximo passo."],
+  ["🚀 Próxima melhoria", "Qual a próxima melhoria de maior impacto aqui? Implemente."],
+];
+function renderWelcome() {
+  const hour = new Date().getHours();
+  const greeting = hour < 6 ? "Boa madrugada" : hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
+  const project = (settings.cwd || "").split("/").filter(Boolean).pop() || "seu projeto";
+  const div = document.createElement("div");
+  div.className = "welcome";
+  div.innerHTML = `<div class="welcome-logo">&gt;_</div>
+    <h1>${greeting}. Vamos codar?</h1>
+    <p class="muted">Nova conversa em <strong>${esc(project)}</strong>. A sessão só é criada no primeiro envio, igual a abrir o codex nesse projeto.</p>
+    <div class="welcome-grid">${WELCOME_SUGGESTIONS.map(([label, prompt], i) =>
+      `<button type="button" class="welcome-card" data-suggestion="${i}">${esc(label)}</button>`).join("")}</div>`;
+  div.querySelectorAll("[data-suggestion]").forEach((btn) => {
+    btn.onclick = () => {
+      els.prompt.value = WELCOME_SUGGESTIONS[Number(btn.dataset.suggestion)][1];
+      els.prompt.dispatchEvent(new Event("input"));
+      els.prompt.focus();
+    };
+  });
+  els.transcript.appendChild(div);
+}
+
 function newThread() {
   openThreadSeq++;
   currentThreadId = null;
@@ -536,7 +566,8 @@ function newThread() {
   running = false;
   lastTokenUsage = null;
   els.threadTitle.textContent = "Nova conversa";
-  clearTranscript(`Nova conversa em ${settings.cwd || "cwd do Termux"}. A sessão só é criada no primeiro envio, igual a abrir o codex nesse projeto.`);
+  clearTranscript();
+  renderWelcome();
   setStatus("ready", "Conectado ao codex app-server local.");
   renderThreadList();
   closeDrawer();
@@ -575,6 +606,7 @@ async function uploadAttachment(file) {
 async function sendPrompt(text, attachments = []) {
   removeEmpty();
   const shownText = text || "Analise a imagem anexada.";
+  els.transcript.querySelector(".welcome")?.remove();
   tempUserEl = document.createElement("div");
   tempUserEl.innerHTML = `<div class="msg user"><div class="bubble">${
     attachments.map((a) => `<img class="bubble-img" alt="imagem anexada" src="${a.url}">`).join("")
@@ -1126,6 +1158,13 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "2.4.0",
+    "date": "2026-12-17",
+    "items": [
+      "Redesign visual estilo Muse web: tela inicial com saudação e sugestões, composer em pílula, respostas mais limpas e indicador de pensamento animado"
+    ]
+  },
   {
     "version": "2.3.0",
     "date": "2026-12-16",
