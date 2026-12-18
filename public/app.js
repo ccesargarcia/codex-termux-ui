@@ -1974,7 +1974,7 @@ function fmtNum(n) {
 }
 function fmtWindow(mins) {
   if (!mins) return "janela";
-  if (mins % 10080 === 0) return mins === 10080 ? "semanal" : `${mins / 10080} semanas`;
+  if (mins % 10080 === 0) return mins === 10080 ? tr("semanal") : `${mins / 10080} ${tr("semanas")}`;
   if (mins % 1440 === 0) return `${mins / 1440}d`;
   if (mins % 60 === 0) return `${mins / 60}h`;
   return `${mins}min`;
@@ -2555,6 +2555,7 @@ const I18N = {
     "📝 Resumir o estado": "📝 Summarize the state", "🚀 Próxima melhoria": "🚀 Next improvement",
     "📌 Fixadas": "📌 Pinned", "Recentes": "Recent",
     "uso": "usage",
+    "semanal": "weekly", "semanas": "weeks",
     "Atualizar": "Refresh", "Janela principal": "Primary window", "Janela secundária": "Secondary window",
     "Limite individual": "Individual limit", "Créditos": "Credits", "Resets disponíveis": "Available resets",
     "Pico diário": "Daily peak", "Sequência atual": "Current streak", "Turno mais longo": "Longest turn",
