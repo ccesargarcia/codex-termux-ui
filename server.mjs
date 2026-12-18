@@ -17,7 +17,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "2.9.0";
+const VERSION = "2.9.1";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -295,8 +295,8 @@ const INDEX_HTML = `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
-<link rel="stylesheet" href="/styles.css?v=2.9.0">
-<link rel="stylesheet" href="/vendor/xterm.css?v=2.9.0">
+<link rel="stylesheet" href="/styles.css?v=2.9.1">
+<link rel="stylesheet" href="/vendor/xterm.css?v=2.9.1">
 </head>
 <body>
 <div id="app">
@@ -459,11 +459,11 @@ const INDEX_HTML = `<!doctype html>
     <div id="composerHint" class="muted small"></div>
   </main>
 </div>
-<script src="/vendor/xterm.js?v=2.9.0"></script>
-<script src="/vendor/addon-fit.js?v=2.9.0"></script>
-<script src="/utils.js?v=2.9.0"></script>
-<script src="/utils.js?v=2.9.0"></script>
-<script src="/app.js?v=2.9.0"></script>
+<script src="/vendor/xterm.js?v=2.9.1"></script>
+<script src="/vendor/addon-fit.js?v=2.9.1"></script>
+<script src="/utils.js?v=2.9.1"></script>
+<script src="/utils.js?v=2.9.1"></script>
+<script src="/app.js?v=2.9.1"></script>
 <div id="palette" hidden role="dialog" aria-label="Paleta de comandos">
   <input id="paletteInput" type="text" placeholder="Buscar ação, conversa ou arquivo…" autocomplete="off">
   <div id="paletteList"></div>

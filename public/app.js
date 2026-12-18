@@ -1205,6 +1205,13 @@ $("termRestartBtn").onclick = async () => {
 
 const CHANGELOG = [
   {
+    "version": "2.9.1",
+    "date": "2026-12-17",
+    "items": [
+      "Restos do painel de uso traduzidos: plano, limite, sem créditos, tokens por dia"
+    ]
+  },
+  {
     "version": "2.9.0",
     "date": "2026-12-17",
     "items": [
@@ -2024,9 +2031,9 @@ function renderUsagePanel() {
     <div class="panel-head"><strong>${tr("Uso e créditos")}</strong>
       <button class="btn ghost small" type="button" id="usageRefreshBtn">${tr("Atualizar")}</button></div>
     <div class="muted small">${account
-      ? esc(account.type === "chatgpt" ? `${account.email || "ChatGPT"} · plano ${account.planType}` : `Conta: ${account.type}`)
+      ? esc(account.type === "chatgpt" ? `${account.email || "ChatGPT"} · ${tr("plano")} ${account.planType}` : `Conta: ${account.type}`)
       : "Sem login detectado — rode codex login no Termux."}
-      ${snap.planType ? ` · limite do plano ${esc(snap.planType)}` : ""}
+      ${snap.planType ? ` · ${tr("limite do plano")} ${esc(snap.planType)}` : ""}
       ${rateLimits?.ordinaryUsageAllowed === false ? " · ⚠ uso incluído bloqueado no momento" : ""}
     </div>
     ${usageBar(tr("Janela principal"), snap.primary)}
@@ -2036,7 +2043,7 @@ function renderUsagePanel() {
       <div class="muted small">${Math.round(snap.individualLimit.remainingPercent)}% restante · ${esc(fmtReset(snap.individualLimit.resetsAt))}</div></div>` : ""}
     <div class="usage-grid">
       <div><span class="muted small">${tr("Créditos")}</span><strong>${credits
-        ? (credits.unlimited ? "ilimitados" : credits.hasCredits ? esc(credits.balance ?? "disponíveis") : "sem créditos")
+        ? (credits.unlimited ? tr("ilimitados") : credits.hasCredits ? esc(credits.balance ?? tr("disponíveis")) : tr("sem créditos"))
         : "—"}</strong></div>
       <div><span class="muted small">${tr("Resets disponíveis")}</span><strong>${resetCredits ? fmtNum(resetCredits.availableCount) : "—"}</strong></div>
       <div><span class="muted small">Tokens (total)</span><strong>${fmtNum(summary.lifetimeTokens)}</strong></div>
@@ -2046,7 +2053,7 @@ function renderUsagePanel() {
     </div>
     ${(resetCredits?.credits || []).length ? `<div class="muted small">${resetCredits.credits.map((c) =>
       `Reset: ${esc(c.title || c.resetType || "crédito")}${c.expiresAt ? ` · expira ${esc(fmtReset(c.expiresAt).replace("renova ", ""))}` : ""}`).join("<br>")}</div>` : ""}
-    ${buckets.length ? `<div><div class="muted small">Tokens por dia (últimos ${buckets.length})</div>
+    ${buckets.length ? `<div><div class="muted small">${tr("Tokens por dia")} (${tr("últimos")} ${buckets.length})</div>
       <div class="usage-days">${buckets.map((b) =>
         `<div class="usage-day" title="${esc(b.startDate)}: ${fmtNum(b.tokens)} tokens">
            <div class="usage-day-bar" style="height:${Math.max(4, Math.round(100 * Number(b.tokens) / maxBucket))}%"></div>
@@ -2078,7 +2085,7 @@ async function refreshUsage() {
   };
   const a = usageState.account;
   els.account.textContent = !a ? "Sem login no Codex — rode `codex login` no Termux."
-    : a.type === "chatgpt" ? `${a.email || "ChatGPT"} · plano ${a.planType}`
+    : a.type === "chatgpt" ? `${a.email || "ChatGPT"} · ${tr("plano")} ${a.planType}`
     : `Conta: ${a.type}`;
   renderUsagePanel();
 }
@@ -2562,6 +2569,8 @@ const I18N = {
     "📝 Resumir o estado": "📝 Summarize the state", "🚀 Próxima melhoria": "🚀 Next improvement",
     "📌 Fixadas": "📌 Pinned", "Recentes": "Recent",
     "uso": "usage",
+    "limite do plano": "plan limit", "ilimitados": "unlimited",
+    "Tokens por dia": "Tokens per day", "últimos": "last",
     "A UI não voltou em 20s. Confira a sessão do Termux.": "The UI did not come back in 20s. Check the Termux session.",
     "Abra ou crie uma conversa primeiro.": "Open or create a conversation first.",
     "Aguardando a UI local subir…": "Waiting for the local UI to start…",
