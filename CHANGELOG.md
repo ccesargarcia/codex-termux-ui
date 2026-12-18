@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.8.4 — 2026-12-17
+
+- Tradução persiste no refresh: título, Fixadas e Recentes reaplicados após o boot
+
 ## v2.8.3 — 2026-12-17
 
 - Correção do erro 't is not a function' na lista de conversas

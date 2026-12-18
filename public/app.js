@@ -526,7 +526,7 @@ function newThread() {
   currentTurnId = null;
   running = false;
   lastTokenUsage = null;
-  els.threadTitle.textContent = "Nova conversa";
+  els.threadTitle.textContent = tr("Nova conversa");
   clearTranscript();
   renderWelcome();
   setStatus("ready", tr("Conectado ao codex app-server local."));
@@ -542,7 +542,7 @@ async function ensureThread() {
   if (currentThreadId) return currentThreadId;
   const result = await rpc("thread/start", { cwd: settings.cwd || undefined, ...overridesForThread() });
   currentThreadId = result.thread.id;
-  els.threadTitle.textContent = "Conversa em andamento";
+  els.threadTitle.textContent = tr("Conversa em andamento");
   removeEmpty();
   refreshThreads().catch(() => {});
   return currentThreadId;
@@ -1204,6 +1204,13 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "2.8.4",
+    "date": "2026-12-17",
+    "items": [
+      "Tradução persiste no refresh: título, Fixadas e Recentes reaplicados após o boot"
+    ]
+  },
   {
     "version": "2.8.3",
     "date": "2026-12-17",
@@ -2539,6 +2546,8 @@ function applyLanguage() {
     const key = el.dataset.i18n;
     el.textContent = dict[key] || key;
   });
+  if (typeof renderThreadList === "function" && threads.length) renderThreadList();
+  if (!currentThreadId) els.threadTitle.textContent = tr("Nova conversa");
   for (const [id, key] of [["promptInput", "Peça algo ao Codex…  (@ arquivo · /help)"],
       ["threadSearch", "Buscar conversas…"], ["termInput", "comando… (Enter executa, ↑ histórico)"],
       ["paletteInput", "Buscar ação, conversa ou arquivo…"]]) {

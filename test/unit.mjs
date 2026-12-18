@@ -385,7 +385,7 @@ test("terminal redimensionável: alça, persistência e fit", () => {
 
 test("versão e changelog dentro da ferramenta", () => {
   assert.ok(Array.isArray(T.CHANGELOG) && T.CHANGELOG.length >= 10);
-  assert.equal(T.CHANGELOG[0].version, "2.8.3");
+  assert.equal(T.CHANGELOG[0].version, "2.8.4");
   assert.match(serverSource, /id="aboutBtn"/);
   assert.match(serverSource, /id="aboutPanel"/);
   assert.match(appSource, /renderAbout/);
@@ -494,4 +494,10 @@ test("home traduzida: welcome usa t() nas sugestões", () => {
 test("regressão: helper de tradução não colide com variável t", () => {
   assert.match(appSource, /function tr\(key\)/);
   assert.doesNotMatch(appSource, /isPinned\(t\.id\) \? t\(/);
+});
+
+test("refresh mantém idioma: título e seções via tr()", () => {
+  assert.match(appSource, /threadTitle\.textContent = tr\("Nova conversa"\)/);
+  assert.match(appSource, /renderThreadList\(\)/);
+  assert.doesNotMatch(appSource, /threadTitle\.textContent = "Nova conversa"/);
 });
