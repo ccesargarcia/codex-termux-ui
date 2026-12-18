@@ -506,10 +506,10 @@ function renderWelcome() {
   const div = document.createElement("div");
   div.className = "welcome";
   div.innerHTML = `<div class="welcome-logo">&gt;_</div>
-    <h1>${greeting}. Vamos codar?</h1>
-    <p class="muted">Nova conversa em <strong>${esc(project)}</strong>. A sessão só é criada no primeiro envio, igual a abrir o codex nesse projeto.</p>
+    <h1>${esc(t(greeting))}. ${esc(t("Vamos codar?"))}</h1>
+    <p class="muted">${esc(t("Nova conversa em"))} <strong>${esc(project)}</strong>. ${esc(t("A sessão só é criada no primeiro envio, igual a abrir o codex nesse projeto."))}</p>
     <div class="welcome-grid">${WELCOME_SUGGESTIONS.map(([label, prompt], i) =>
-      `<button type="button" class="welcome-card" data-suggestion="${i}">${esc(label)}</button>`).join("")}</div>`;
+      `<button type="button" class="welcome-card" data-suggestion="${i}">${esc(t(label))}</button>`).join("")}</div>`;
   div.querySelectorAll("[data-suggestion]").forEach((btn) => {
     btn.onclick = () => {
       els.prompt.value = WELCOME_SUGGESTIONS[Number(btn.dataset.suggestion)][1];
@@ -529,7 +529,7 @@ function newThread() {
   els.threadTitle.textContent = "Nova conversa";
   clearTranscript();
   renderWelcome();
-  setStatus("ready", "Conectado ao codex app-server local.");
+  setStatus("ready", t("Conectado ao codex app-server local."));
   renderThreadList();
   closeDrawer();
   els.prompt.focus();
@@ -805,7 +805,7 @@ function onNotification(msg) {
         if (thinkingEl) { thinkingEl.remove(); thinkingEl = null; }
         for (const item of params.turn?.items || []) upsertItem(item);
         if (params.turn?.status === "failed") banner(params.turn.error?.message || "O turno falhou.");
-        setStatus("ready", "Conectado ao codex app-server local.");
+        setStatus("ready", t("Conectado ao codex app-server local."));
         notifyUser(
           params.turn?.status === "failed" ? "Codex: turno falhou" : "Codex concluiu",
           els.threadTitle.textContent || "Turno finalizado.");
@@ -941,7 +941,7 @@ $("restartBtn").onclick = async () => {
     currentTurnId = null;
     els.approvals.innerHTML = "";
     if (thinkingEl) { thinkingEl.remove(); thinkingEl = null; }
-    setStatus("ready", "Conectado ao codex app-server local.");
+    setStatus("ready", t("Conectado ao codex app-server local."));
     banner("app-server reiniciado.", true);
     await refreshThreads();
     if (currentThreadId) await openThread(currentThreadId);
@@ -1204,6 +1204,13 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "2.8.2",
+    "date": "2026-12-17",
+    "items": [
+      "Home (boas-vindas e sugestões) também em inglês ao trocar o idioma"
+    ]
+  },
   {
     "version": "2.8.1",
     "date": "2026-12-17",
@@ -2218,6 +2225,8 @@ document.getElementById("languageSelect")?.addEventListener("change", (e) => {
   settings.language = e.target.value;
   saveSettings();
   applyLanguage();
+  const welcome = els.transcript.querySelector(".welcome");
+  if (welcome) { welcome.remove(); renderWelcome(); }
 });
 document.getElementById("fontSizeSelect")?.addEventListener("change", (e) => {
   settings.fontSize = Number(e.target.value) || 15;
@@ -2503,6 +2512,12 @@ const I18N = {
     "Uso e créditos": "Usage and credits",
     "Peça algo ao Codex…  (@ arquivo · /help)": "Ask Codex something…  (@ file · /help)",
     "Vamos codar?": "Let's code?", "Bom dia.": "Good morning.", "Boa tarde.": "Good afternoon.", "Boa noite.": "Good evening.",
+    "Boa madrugada": "Good night", "Bom dia": "Good morning", "Boa tarde": "Good afternoon", "Boa noite": "Good evening",
+    "Nova conversa em": "New conversation in",
+    "A sessão só é criada no primeiro envio, igual a abrir o codex nesse projeto.": "The session is only created on the first send, just like opening codex in this project.",
+    "🔍 Revisar o diff": "🔍 Review the diff", "🧪 Rodar os testes": "🧪 Run the tests",
+    "🧭 Explicar o projeto": "🧭 Explain the project", "🐛 Caçar bugs": "🐛 Hunt bugs",
+    "📝 Resumir o estado": "📝 Summarize the state", "🚀 Próxima melhoria": "🚀 Next improvement",
   },
 };
 function t(key) {
