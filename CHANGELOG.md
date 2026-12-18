@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.8.1 — 2026-12-17
+
+- Correção da tradução: trocar idioma não destrói os seletores e o idioma persiste no refresh
+
 ## v2.8.0 — 2026-12-17
 
 - Inglês também nas mensagens dinâmicas principais (status, aprovações, boas-vindas)

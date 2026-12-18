@@ -1205,6 +1205,13 @@ $("termRestartBtn").onclick = async () => {
 
 const CHANGELOG = [
   {
+    "version": "2.8.1",
+    "date": "2026-12-17",
+    "items": [
+      "Correção da tradução: trocar idioma não destrói os seletores e o idioma persiste no refresh"
+    ]
+  },
+  {
     "version": "2.8.0",
     "date": "2026-12-17",
     "items": [
@@ -2572,6 +2579,8 @@ async function checkReleaseNotice() {
     if (settings.wakeLock) requestWakeLock();
     renderSnippets();
     applyTheme();
+    applyFontSize();
+    applyLanguage();
     renderPromptHighlight();
     saveSettings();
     updateCwdLabel();

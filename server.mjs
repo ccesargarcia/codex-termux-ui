@@ -17,7 +17,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "2.8.0";
+const VERSION = "2.8.1";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -295,8 +295,8 @@ const INDEX_HTML = `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
-<link rel="stylesheet" href="/styles.css?v=2.8.0">
-<link rel="stylesheet" href="/vendor/xterm.css?v=2.8.0">
+<link rel="stylesheet" href="/styles.css?v=2.8.1">
+<link rel="stylesheet" href="/vendor/xterm.css?v=2.8.1">
 </head>
 <body>
 <div id="app">
@@ -336,15 +336,15 @@ const INDEX_HTML = `<!doctype html>
     </header>
     <section id="aboutPanel" class="panel" hidden></section>
     <section id="settingsPanel" hidden>
-      <label data-i18n="Projeto (cwd)">Projeto (cwd)
+      <label><span data-i18n="Projeto (cwd)">Projeto (cwd)</span>
         <input id="cwdInput" type="text" spellcheck="false" autocomplete="off">
       </label>
       <div id="cwdHint" class="muted small"></div>
       <div class="settings-grid">
-        <label data-i18n="Modelo">Modelo
+        <label><span data-i18n="Modelo">Modelo</span>
           <select id="modelSelect"><option value="" data-i18n="Padrão do config">Padrão do config</option></select>
         </label>
-        <label data-i18n="Esforço">Esforço
+        <label><span data-i18n="Esforço">Esforço</span>
           <select id="effortSelect">
             <option value="" data-i18n="Padrão">Padrão</option>
             <option value="minimal">minimal</option>
@@ -354,7 +354,7 @@ const INDEX_HTML = `<!doctype html>
             <option value="xhigh">xhigh</option>
           </select>
         </label>
-        <label data-i18n="Aprovações">Aprovações
+        <label><span data-i18n="Aprovações">Aprovações</span>
           <select id="approvalSelect">
             <option value="" data-i18n="Padrão do config">Padrão do config</option>
             <option value="untrusted">untrusted — perguntar sempre</option>
@@ -377,7 +377,7 @@ const INDEX_HTML = `<!doctype html>
           <option value="en">English</option>
         </select>
       </label>
-      <label data-i18n="Tamanho da fonte das mensagens">Tamanho da fonte das mensagens
+      <label><span data-i18n="Tamanho da fonte das mensagens">Tamanho da fonte das mensagens</span>
         <select id="fontSizeSelect">
           <option value="13" data-i18n="Pequena">Pequena</option>
           <option value="15" data-i18n="Normal">Normal</option>
@@ -385,7 +385,7 @@ const INDEX_HTML = `<!doctype html>
           <option value="19" data-i18n="Extra grande">Extra grande</option>
         </select>
       </label>
-      <label data-i18n="Tema">Tema
+      <label><span data-i18n="Tema">Tema</span>
         <select id="themeSelect">
           <option value="auto" data-i18n="Automático (sistema)">Automático (sistema)</option>
           <option value="light" data-i18n="Claro">Claro</option>
@@ -413,7 +413,7 @@ const INDEX_HTML = `<!doctype html>
         <div class="muted small" data-i18n="Servidores MCP">Servidores MCP</div>
         <div id="mcpList" class="chip-row"><span class="muted small">—</span></div>
       </div>
-      <label data-i18n="Snippets rápidos (um por linha: nome | texto)">Snippets rápidos (um por linha: nome | texto)
+      <label><span data-i18n="Snippets rápidos (um por linha: nome | texto)">Snippets rápidos (um por linha: nome | texto)</span>
         <textarea id="snippetsInput" rows="4" spellcheck="false"></textarea>
       </label>
       <label class="notify-label"><input id="wakeLockToggle" type="checkbox"> ☀ Manter a tela acesa com a UI aberta</label>
@@ -459,11 +459,11 @@ const INDEX_HTML = `<!doctype html>
     <div id="composerHint" class="muted small"></div>
   </main>
 </div>
-<script src="/vendor/xterm.js?v=2.8.0"></script>
-<script src="/vendor/addon-fit.js?v=2.8.0"></script>
-<script src="/utils.js?v=2.8.0"></script>
-<script src="/utils.js?v=2.8.0"></script>
-<script src="/app.js?v=2.8.0"></script>
+<script src="/vendor/xterm.js?v=2.8.1"></script>
+<script src="/vendor/addon-fit.js?v=2.8.1"></script>
+<script src="/utils.js?v=2.8.1"></script>
+<script src="/utils.js?v=2.8.1"></script>
+<script src="/app.js?v=2.8.1"></script>
 <div id="palette" hidden role="dialog" aria-label="Paleta de comandos">
   <input id="paletteInput" type="text" placeholder="Buscar ação, conversa ou arquivo…" autocomplete="off">
   <div id="paletteList"></div>

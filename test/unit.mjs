@@ -385,7 +385,7 @@ test("terminal redimensionável: alça, persistência e fit", () => {
 
 test("versão e changelog dentro da ferramenta", () => {
   assert.ok(Array.isArray(T.CHANGELOG) && T.CHANGELOG.length >= 10);
-  assert.equal(T.CHANGELOG[0].version, "2.8.0");
+  assert.equal(T.CHANGELOG[0].version, "2.8.1");
   assert.match(serverSource, /id="aboutBtn"/);
   assert.match(serverSource, /id="aboutPanel"/);
   assert.match(appSource, /renderAbout/);
@@ -478,4 +478,10 @@ test("i18n cobre os rótulos principais do HTML", () => {
   const labels = [...serverSource.matchAll(/data-i18n="([^"]+)"/g)].map((m) => m[1]);
   assert.ok(labels.length >= 25, `rótulos marcados: ${labels.length}`);
   for (const label of labels) assert.ok(appSource.includes(JSON.stringify(label)), `dicionário tem ${label}`);
+});
+
+test("i18n não destrói seletores e persiste no boot", () => {
+  assert.doesNotMatch(serverSource, /<label data-i18n=/);
+  assert.match(serverSource, /<span data-i18n="Modelo">/);
+  assert.match(appSource, /applyTheme\(\);\s+applyFontSize\(\);\s+applyLanguage\(\);/);
 });
