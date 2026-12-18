@@ -1218,6 +1218,13 @@ $("termRestartBtn").onclick = async () => {
 
 const CHANGELOG = [
   {
+    "version": "3.0.1",
+    "date": "2026-12-18",
+    "items": [
+      "Barra superior fixa ao rolar a conversa"
+    ]
+  },
+  {
     "version": "3.0.0",
     "date": "2026-12-18",
     "items": [

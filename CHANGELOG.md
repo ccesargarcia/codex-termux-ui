@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v3.0.1 — 2026-12-18
+
+- Barra superior fixa ao rolar a conversa
+
 ## v3.0.0 — 2026-12-18
 
 - Conversas em grupos na lateral: Principais e Específicas (menu ⋮ move entre elas)
