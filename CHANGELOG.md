@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v3.1.1 — 2026-12-18
+
+- Cache de conversas abertas: voltar a uma conversa é instantâneo
+
 ## v3.1.0 — 2026-12-18
 
 - Abertura rápida: últimos 30 turnos primeiro, anteriores sob demanda

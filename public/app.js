@@ -44,6 +44,7 @@ let currentTurnId = null;
 let running = false;
 const activeTurns = new Map(); // threadId -> turnId (turno em segundo plano)
 let openThreadSeq = 0;
+const threadCache = new Map(); // threadId -> thread (abertura instantânea ao voltar)
 let threadsCursor = null;
 let threads = [];
 let showArchived = false; // aba ativa da lista: conversas ou arquivadas
@@ -476,7 +477,9 @@ async function openThread(threadId) {
   closeDrawer();
   banner(tr("Carregando conversa…"), true);
   const seq = ++openThreadSeq;
-  const result = await rpc("thread/resume", { threadId, ...overridesForThread() });
+  const cached = threadCache.get(threadId);
+  const result = cached ? { thread: cached } : await rpc("thread/resume", { threadId, ...overridesForThread() });
+  if (!cached) threadCache.set(threadId, result.thread);
   if (seq !== openThreadSeq) return; // outra abertura venceu a corrida
   banner("");
   const thread = result.thread;
@@ -1237,6 +1240,13 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "3.1.1",
+    "date": "2026-12-18",
+    "items": [
+      "Cache de conversas abertas: voltar a uma conversa é instantâneo"
+    ]
+  },
   {
     "version": "3.1.0",
     "date": "2026-12-18",
