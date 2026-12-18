@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v3.1.0 — 2026-12-18
+
+- Abertura rápida: últimos 30 turnos primeiro, anteriores sob demanda
+
 ## v3.0.2 — 2026-12-18
 
 - Menu lateral acima da barra superior e aviso ao carregar conversa

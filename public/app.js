@@ -492,9 +492,31 @@ async function openThread(threadId) {
     updateCwdLabel();
   }
   clearTranscript();
-  for (const turn of thread.turns || []) {
-    for (const item of turn.items || []) upsertItem(item);
-    if (turn.status === "inProgress") { currentTurnId = turn.id; running = true; }
+  const allTurns = thread.turns || [];
+  const PAGE = 30;
+  let shownFrom = Math.max(0, allTurns.length - PAGE);
+  const renderTurns = (from, to) => {
+    for (const turn of allTurns.slice(from, to)) {
+      for (const item of turn.items || []) upsertItem(item);
+      if (turn.status === "inProgress") { currentTurnId = turn.id; running = true; }
+    }
+  };
+  renderTurns(shownFrom, allTurns.length);
+  if (shownFrom > 0) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn ghost small";
+    btn.textContent = tr("Carregar turnos anteriores");
+    btn.onclick = () => {
+      const to = shownFrom;
+      shownFrom = Math.max(0, shownFrom - PAGE);
+      const frag = document.createDocumentFragment();
+      const holder = els.transcript;
+      const before = holder.firstChild;
+      renderTurns(shownFrom, to);
+      if (shownFrom === 0) btn.remove();
+    };
+    els.transcript.prepend(btn);
   }
   if (!els.transcript.children.length) clearTranscript("Conversa sem itens visíveis. Envie uma mensagem para continuar.");
   if (running && currentTurnId) activeTurns.set(thread.id, currentTurnId);
@@ -1218,6 +1240,13 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "3.1.0",
+    "date": "2026-12-18",
+    "items": [
+      "Abertura rápida: últimos 30 turnos primeiro, anteriores sob demanda"
+    ]
+  },
   {
     "version": "3.0.2",
     "date": "2026-12-18",
@@ -2632,6 +2661,7 @@ const I18N = {
     "📝 Resumir o estado": "📝 Summarize the state", "🚀 Próxima melhoria": "🚀 Next improvement",
     "📌 Fixadas": "📌 Pinned", "Recentes": "Recent",
     "uso": "usage",
+    "Carregar turnos anteriores": "Load earlier turns",
     "Carregando conversa…": "Loading conversation…",
     "Principais": "Main", "Específicas": "Specific",
     "⭐ Mover para Principais": "⭐ Move to Main", "Mover para Específicas": "Move to Specific",
