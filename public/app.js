@@ -1244,6 +1244,13 @@ $("termRestartBtn").onclick = async () => {
 
 const CHANGELOG = [
   {
+    "version": "2.5.5",
+    "date": "2026-12-17",
+    "items": [
+      "Fim do deslocamento horizontal: conteúdo longo quebra dentro da tela"
+    ]
+  },
+  {
     "version": "2.5.4",
     "date": "2026-12-17",
     "items": [

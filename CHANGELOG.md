@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.5.5 — 2026-12-17
+
+- Fim do deslocamento horizontal: conteúdo longo quebra dentro da tela
+
 ## v2.5.4 — 2026-12-17
 
 - Fechar a última aba do terminal fecha o painel inteiro, sem caixa vazia residual

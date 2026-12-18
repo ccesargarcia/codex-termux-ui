@@ -467,3 +467,11 @@ label > input, label > select { margin-top: 4px; color: var(--text); }
   .welcome-grid { grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
   .welcome-card { padding: 11px 12px; font-size: 13.5px; border-radius: 12px; }
 }
+
+/* Sem deslocamento horizontal: conteúdo longo quebra dentro da tela */
+html, body { overflow-x: hidden; }
+#transcript { overflow-x: hidden; }
+#transcript > *, .msg, .card, .approval, .welcome { max-width: 100%; min-width: 0; }
+.msg, .card, .approval { overflow-wrap: anywhere; word-break: break-word; }
+.msg pre, .card pre { max-width: 100%; overflow-x: auto; }
+.msg img, .card img { max-width: 100%; height: auto; }
