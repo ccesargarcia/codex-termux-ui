@@ -508,13 +508,10 @@ async function openThread(threadId) {
     btn.className = "btn ghost small";
     btn.textContent = tr("Carregar turnos anteriores");
     btn.onclick = () => {
-      const to = shownFrom;
       shownFrom = Math.max(0, shownFrom - PAGE);
-      const frag = document.createDocumentFragment();
-      const holder = els.transcript;
-      const before = holder.firstChild;
-      renderTurns(shownFrom, to);
-      if (shownFrom === 0) btn.remove();
+      clearTranscript();
+      renderTurns(shownFrom, allTurns.length);
+      if (shownFrom > 0) els.transcript.prepend(btn);
     };
     els.transcript.prepend(btn);
   }
