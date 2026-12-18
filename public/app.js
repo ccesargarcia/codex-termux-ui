@@ -1205,6 +1205,13 @@ $("termRestartBtn").onclick = async () => {
 
 const CHANGELOG = [
   {
+    "version": "2.8.7",
+    "date": "2026-12-17",
+    "items": [
+      "Painel de uso e créditos inteiro em inglês ao trocar o idioma"
+    ]
+  },
+  {
     "version": "2.8.6",
     "date": "2026-12-17",
     "items": [
@@ -1977,12 +1984,12 @@ function fmtReset(ts) {
   const date = new Date(ts * 1000);
   const diffMs = date - Date.now();
   const when = date.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
-  if (diffMs <= 0) return `renova em ${when}`;
+  if (diffMs <= 0) return `${tr("renova em")} ${when}`;
   const totalMins = Math.round(diffMs / 60000);
   const hours = Math.floor(totalMins / 60);
   const mins = totalMins % 60;
-  const inText = hours >= 48 ? `em ${Math.round(hours / 24)}d` : hours > 0 ? `em ${hours}h${mins ? ` ${mins}min` : ""}` : `em ${mins}min`;
-  return `renova ${inText} (${when})`;
+  const inText = hours >= 48 ? `${tr("em")} ${Math.round(hours / 24)}d` : hours > 0 ? `${tr("em")} ${hours}h${mins ? ` ${mins}min` : ""}` : `${tr("em")} ${mins}min`;
+  return `${tr("renova")} ${inText} (${when})`;
 }
 function usageBar(label, win) {
   if (!win) return "";
@@ -1990,7 +1997,7 @@ function usageBar(label, win) {
   const cls = pct >= 90 ? "danger" : pct >= 75 ? "warn" : "";
   return `<div class="usage-row">
     <div class="usage-head"><span>${esc(label)} · ${esc(fmtWindow(win.windowDurationMins))}</span>
-    <strong>${Math.round(pct)}% usado</strong></div>
+    <strong>${Math.round(pct)}% ${tr("usado")}</strong></div>
     <div class="usage-track"><div class="usage-fill ${cls}" style="width:${pct}%"></div></div>
     <div class="muted small">${esc(fmtReset(win.resetsAt))}</div>
   </div>`;
@@ -2007,28 +2014,28 @@ function renderUsagePanel() {
   const ctxPct = tu?.modelContextWindow
     ? Math.round(100 * (tu.last?.totalTokens || 0) / tu.modelContextWindow) : null;
   els.usagePanel.innerHTML = `
-    <div class="panel-head"><strong>Uso e créditos</strong>
-      <button class="btn ghost small" type="button" id="usageRefreshBtn">Atualizar</button></div>
+    <div class="panel-head"><strong>${tr("Uso e créditos")}</strong>
+      <button class="btn ghost small" type="button" id="usageRefreshBtn">${tr("Atualizar")}</button></div>
     <div class="muted small">${account
       ? esc(account.type === "chatgpt" ? `${account.email || "ChatGPT"} · plano ${account.planType}` : `Conta: ${account.type}`)
       : "Sem login detectado — rode codex login no Termux."}
       ${snap.planType ? ` · limite do plano ${esc(snap.planType)}` : ""}
       ${rateLimits?.ordinaryUsageAllowed === false ? " · ⚠ uso incluído bloqueado no momento" : ""}
     </div>
-    ${usageBar("Janela principal", snap.primary)}
-    ${usageBar("Janela secundária", snap.secondary)}
-    ${snap.individualLimit ? `<div class="usage-row"><div class="usage-head"><span>Limite individual</span>
+    ${usageBar(tr("Janela principal"), snap.primary)}
+    ${usageBar(tr("Janela secundária"), snap.secondary)}
+    ${snap.individualLimit ? `<div class="usage-row"><div class="usage-head"><span>${tr("Limite individual")}</span>
       <strong>${esc(snap.individualLimit.used)} / ${esc(snap.individualLimit.limit)}</strong></div>
       <div class="muted small">${Math.round(snap.individualLimit.remainingPercent)}% restante · ${esc(fmtReset(snap.individualLimit.resetsAt))}</div></div>` : ""}
     <div class="usage-grid">
-      <div><span class="muted small">Créditos</span><strong>${credits
+      <div><span class="muted small">${tr("Créditos")}</span><strong>${credits
         ? (credits.unlimited ? "ilimitados" : credits.hasCredits ? esc(credits.balance ?? "disponíveis") : "sem créditos")
         : "—"}</strong></div>
-      <div><span class="muted small">Resets disponíveis</span><strong>${resetCredits ? fmtNum(resetCredits.availableCount) : "—"}</strong></div>
+      <div><span class="muted small">${tr("Resets disponíveis")}</span><strong>${resetCredits ? fmtNum(resetCredits.availableCount) : "—"}</strong></div>
       <div><span class="muted small">Tokens (total)</span><strong>${fmtNum(summary.lifetimeTokens)}</strong></div>
-      <div><span class="muted small">Pico diário</span><strong>${fmtNum(summary.peakDailyTokens)}</strong></div>
-      <div><span class="muted small">Sequência atual</span><strong>${summary.currentStreakDays != null ? `${fmtNum(summary.currentStreakDays)}d` : "—"}</strong></div>
-      <div><span class="muted small">Turno mais longo</span><strong>${summary.longestRunningTurnSec != null ? `${Math.round(Number(summary.longestRunningTurnSec) / 60)}min` : "—"}</strong></div>
+      <div><span class="muted small">${tr("Pico diário")}</span><strong>${fmtNum(summary.peakDailyTokens)}</strong></div>
+      <div><span class="muted small">${tr("Sequência atual")}</span><strong>${summary.currentStreakDays != null ? `${fmtNum(summary.currentStreakDays)}d` : "—"}</strong></div>
+      <div><span class="muted small">${tr("Turno mais longo")}</span><strong>${summary.longestRunningTurnSec != null ? `${Math.round(Number(summary.longestRunningTurnSec) / 60)}min` : "—"}</strong></div>
     </div>
     ${(resetCredits?.credits || []).length ? `<div class="muted small">${resetCredits.credits.map((c) =>
       `Reset: ${esc(c.title || c.resetType || "crédito")}${c.expiresAt ? ` · expira ${esc(fmtReset(c.expiresAt).replace("renova ", ""))}` : ""}`).join("<br>")}</div>` : ""}
@@ -2037,7 +2044,7 @@ function renderUsagePanel() {
         `<div class="usage-day" title="${esc(b.startDate)}: ${fmtNum(b.tokens)} tokens">
            <div class="usage-day-bar" style="height:${Math.max(4, Math.round(100 * Number(b.tokens) / maxBucket))}%"></div>
          </div>`).join("")}</div></div>` : ""}
-    ${tu ? `<div class="usage-row"><div class="usage-head"><span>Esta conversa</span>
+    ${tu ? `<div class="usage-row"><div class="usage-head"><span>${tr("Esta conversa")}</span>
       <strong>${fmtNum(tu.total?.totalTokens)} tokens${ctxPct !== null ? ` · contexto ${ctxPct}%` : ""}</strong></div>
       <div class="muted small">entrada ${fmtNum(tu.total?.inputTokens)} (cache ${fmtNum(tu.total?.cachedInputTokens)}) ·
       saída ${fmtNum(tu.total?.outputTokens)} (raciocínio ${fmtNum(tu.total?.reasoningOutputTokens)})</div></div>` : ""}
@@ -2548,6 +2555,10 @@ const I18N = {
     "📝 Resumir o estado": "📝 Summarize the state", "🚀 Próxima melhoria": "🚀 Next improvement",
     "📌 Fixadas": "📌 Pinned", "Recentes": "Recent",
     "uso": "usage",
+    "Atualizar": "Refresh", "Janela principal": "Primary window", "Janela secundária": "Secondary window",
+    "Limite individual": "Individual limit", "Créditos": "Credits", "Resets disponíveis": "Available resets",
+    "Pico diário": "Daily peak", "Sequência atual": "Current streak", "Turno mais longo": "Longest turn",
+    "Esta conversa": "This conversation", "usado": "used", "renova": "renews", "renova em": "renews at", "em": "in",
     "Buscar conversas…": "Search conversations…",
     "comando… (Enter executa, ↑ histórico)": "command… (Enter runs, ↑ history)",
     "Buscar ação, conversa ou arquivo…": "Search action, conversation or file…",
