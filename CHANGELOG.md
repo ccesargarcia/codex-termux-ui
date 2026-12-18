@@ -4,7 +4,7 @@ Todas as versões relevantes da Codex Termux UI.
 
 ## v2.8.2 — 2026-12-17
 
-- Home (boas-vindas e sugestões) também em inglês ao trocar o idioma
+- Home (boas-vindas e sugestões) e seções Fixadas/Recentes também em inglês
 
 ## v2.8.1 — 2026-12-17
 

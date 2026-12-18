@@ -308,7 +308,7 @@ function renderThreadList() {
   els.threadList.innerHTML = list.length ? "" : `<div class="muted small" style="padding:8px">${showArchived ? "Nenhuma conversa arquivada." : "Nenhuma conversa encontrada."}</div>`;
   let lastSection = null;
   for (const t of list) {
-    const section = showArchived ? null : (isPinned(t.id) ? "📌 Fixadas" : "Recentes");
+    const section = showArchived ? null : (isPinned(t.id) ? t("📌 Fixadas") : t("Recentes"));
     if (section && section !== lastSection && list.some((x) => isPinned(x.id))) {
       const head = document.createElement("div");
       head.className = "thread-section";
@@ -1208,7 +1208,7 @@ const CHANGELOG = [
     "version": "2.8.2",
     "date": "2026-12-17",
     "items": [
-      "Home (boas-vindas e sugestões) também em inglês ao trocar o idioma"
+      "Home (boas-vindas e sugestões) e seções Fixadas/Recentes também em inglês"
     ]
   },
   {
