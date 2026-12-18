@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.9.2 — 2026-12-17
+
+- Chip de uso traduzido já na abertura e ao trocar o idioma
+
 ## v2.9.1 — 2026-12-17
 
 - Restos do painel de uso traduzidos: plano, limite, sem créditos, tokens por dia

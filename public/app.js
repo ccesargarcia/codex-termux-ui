@@ -1205,6 +1205,13 @@ $("termRestartBtn").onclick = async () => {
 
 const CHANGELOG = [
   {
+    "version": "2.9.2",
+    "date": "2026-12-17",
+    "items": [
+      "Chip de uso traduzido já na abertura e ao trocar o idioma"
+    ]
+  },
+  {
     "version": "2.9.1",
     "date": "2026-12-17",
     "items": [
@@ -2645,6 +2652,7 @@ function applyLanguage() {
   });
   if (typeof renderThreadList === "function" && threads.length) renderThreadList();
   if (!currentThreadId) els.threadTitle.textContent = tr("Nova conversa");
+  if (els.usageChip && !/%/.test(els.usageChip.textContent)) els.usageChip.textContent = `📊 ${tr("uso")}`;
   for (const [id, key] of [["promptInput", "Peça algo ao Codex…  (@ arquivo · /help)"],
       ["threadSearch", "Buscar conversas…"], ["termInput", "comando… (Enter executa, ↑ histórico)"],
       ["paletteInput", "Buscar ação, conversa ou arquivo…"]]) {
