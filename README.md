@@ -15,8 +15,10 @@ already use in the CLI.
 ## Features
 
 - Conversation list (same threads as the CLI) with resume, rename, fork,
-  pin-to-top (📌 Pinned / Recent sections), archive/unarchive with an
-  archived tab, search and pagination
+  pin-to-top (📌 Pinned / Recent sections), Main / Specific sidebar groups,
+  archive/unarchive with an archived tab, search and pagination; opening a
+  conversation renders the last 30 turns first (earlier turns on demand) and
+  already-opened conversations are cached for instant return
 - Streaming replies, live command output, file diffs, turn plan
 - **On-screen approvals** (commands, file changes, extra permissions,
   questions from Codex) with sticky action buttons
