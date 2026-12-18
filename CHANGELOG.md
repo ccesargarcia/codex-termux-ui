@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v3.0.2 — 2026-12-18
+
+- Menu lateral acima da barra superior e aviso ao carregar conversa
+
 ## v3.0.1 — 2026-12-18
 
 - Barra superior fixa ao rolar a conversa

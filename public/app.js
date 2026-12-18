@@ -474,10 +474,11 @@ function overridesForThread() {
 }
 async function openThread(threadId) {
   closeDrawer();
-  banner("");
+  banner(tr("Carregando conversa…"), true);
   const seq = ++openThreadSeq;
   const result = await rpc("thread/resume", { threadId, ...overridesForThread() });
   if (seq !== openThreadSeq) return; // outra abertura venceu a corrida
+  banner("");
   const thread = result.thread;
   lastTokenUsage = null;
   currentThreadId = thread.id;
@@ -1217,6 +1218,13 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "3.0.2",
+    "date": "2026-12-18",
+    "items": [
+      "Menu lateral acima da barra superior e aviso ao carregar conversa"
+    ]
+  },
   {
     "version": "3.0.1",
     "date": "2026-12-18",
@@ -2624,6 +2632,7 @@ const I18N = {
     "📝 Resumir o estado": "📝 Summarize the state", "🚀 Próxima melhoria": "🚀 Next improvement",
     "📌 Fixadas": "📌 Pinned", "Recentes": "Recent",
     "uso": "usage",
+    "Carregando conversa…": "Loading conversation…",
     "Principais": "Main", "Específicas": "Specific",
     "⭐ Mover para Principais": "⭐ Move to Main", "Mover para Específicas": "Move to Specific",
     "🔄 Nova versão da UI instalada.": "🔄 New UI version installed.",

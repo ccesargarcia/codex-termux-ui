@@ -85,7 +85,7 @@ label > input, label > select { margin-top: 4px; color: var(--text); }
 #drawer {
   width: 300px; flex: 0 0 300px; background: var(--panel);
   border-right: 1px solid var(--border); display: flex; flex-direction: column;
-  padding: 12px; gap: 10px; z-index: 30;
+  padding: 12px; gap: 10px; z-index: 40;
 }
 .drawer-head { display: flex; align-items: center; justify-content: space-between; font-size: 18px; }
 .thread-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
@@ -97,7 +97,7 @@ label > input, label > select { margin-top: 4px; color: var(--text); }
 .thread-item .t { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .thread-item .m { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .drawer-foot { border-top: 1px solid var(--border); padding-top: 10px; display: grid; gap: 8px; }
-#scrim { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 20; }
+#scrim { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 35; }
 #scrim[hidden] { display: none; }
 @media (min-width: 821px) {
   body.drawer-collapsed #drawer { display: none; }
