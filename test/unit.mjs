@@ -519,3 +519,17 @@ test("grupos Principais/Específicas", () => {
   assert.ok(appSource.includes('tr("Principais")'));
   assert.ok(appSource.includes('tr("Específicas")'));
 });
+
+test("regressão v3.1.2: streaming sem piscar (animação só na 1ª exibição)", () => {
+  // A animação de entrada vive só na classe temporária .msg-new,
+  // nunca nas classes permanentes da mensagem (senão cada delta pisca).
+  assert.match(cssSource, /\.msg-new \{ animation: fadeUp/);
+  assert.doesNotMatch(cssSource, /\.msg(?![-\w])[^{]*\{[^}]*animation: fadeUp/);
+  assert.doesNotMatch(cssSource, /\.bubble[^{]*\{[^}]*animation/);
+  // upsertItem só marca msg-new ao criar o elemento e remove em seguida.
+  const upsert = appSource.slice(appSource.indexOf("function upsertItem"),
+    appSource.indexOf("const pendingDeltaRender"));
+  assert.match(upsert, /if \(!el\) \{[\s\S]*el\.className = "msg-new"/);
+  assert.match(upsert, /classList\.remove\("msg-new"\)/);
+  assert.equal((upsert.match(/msg-new/g) || []).length, 2);
+});
