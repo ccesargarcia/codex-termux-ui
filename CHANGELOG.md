@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.8.6 — 2026-12-17
+
+- Chip de uso traduzido (usage) ao trocar o idioma
+
 ## v2.8.5 — 2026-12-17
 
 - Dicionário inglês completado: Fixadas/Recentes, busca, + Nova, plano e status conectado

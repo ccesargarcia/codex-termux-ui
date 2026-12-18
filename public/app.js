@@ -1205,6 +1205,13 @@ $("termRestartBtn").onclick = async () => {
 
 const CHANGELOG = [
   {
+    "version": "2.8.6",
+    "date": "2026-12-17",
+    "items": [
+      "Chip de uso traduzido (usage) ao trocar o idioma"
+    ]
+  },
+  {
     "version": "2.8.5",
     "date": "2026-12-17",
     "items": [
@@ -2037,7 +2044,7 @@ function renderUsagePanel() {
   `;
   $("usageRefreshBtn").onclick = () => refreshUsage().catch(showError);
   const primary = snap.primary;
-  els.usageChip.textContent = primary ? `📊 ${Math.round(primary.usedPercent)}%` : "📊 uso";
+  els.usageChip.textContent = primary ? `📊 ${Math.round(primary.usedPercent)}%` : `📊 ${tr("uso")}`;
   els.usageChip.title = primary
     ? `Janela principal: ${Math.round(primary.usedPercent)}% usado · ${fmtReset(primary.resetsAt)}`
     : "Uso e créditos";
@@ -2540,6 +2547,7 @@ const I18N = {
     "🧭 Explicar o projeto": "🧭 Explain the project", "🐛 Caçar bugs": "🐛 Hunt bugs",
     "📝 Resumir o estado": "📝 Summarize the state", "🚀 Próxima melhoria": "🚀 Next improvement",
     "📌 Fixadas": "📌 Pinned", "Recentes": "Recent",
+    "uso": "usage",
     "Buscar conversas…": "Search conversations…",
     "comando… (Enter executa, ↑ histórico)": "command… (Enter runs, ↑ history)",
     "Buscar ação, conversa ou arquivo…": "Search action, conversation or file…",
