@@ -385,7 +385,7 @@ test("terminal redimensionável: alça, persistência e fit", () => {
 
 test("versão e changelog dentro da ferramenta", () => {
   assert.ok(Array.isArray(T.CHANGELOG) && T.CHANGELOG.length >= 10);
-  assert.equal(T.CHANGELOG[0].version, "2.8.4");
+  assert.equal(T.CHANGELOG[0].version, "2.8.5");
   assert.match(serverSource, /id="aboutBtn"/);
   assert.match(serverSource, /id="aboutPanel"/);
   assert.match(appSource, /renderAbout/);
@@ -500,4 +500,9 @@ test("refresh mantém idioma: título e seções via tr()", () => {
   assert.match(appSource, /threadTitle\.textContent = tr\("Nova conversa"\)/);
   assert.match(appSource, /renderThreadList\(\)/);
   assert.doesNotMatch(appSource, /threadTitle\.textContent = "Nova conversa"/);
+});
+
+test("dicionário tem Fixadas, busca e conectado", () => {
+  for (const s of ["📌 Pinned", "Search conversations", "Connected to the local"])
+    assert.ok(appSource.includes(s), s);
 });

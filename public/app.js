@@ -484,7 +484,7 @@ async function openThread(threadId) {
   }
   if (!els.transcript.children.length) clearTranscript("Conversa sem itens visíveis. Envie uma mensagem para continuar.");
   if (running && currentTurnId) activeTurns.set(thread.id, currentTurnId);
-  setStatus(running ? "running" : "ready", running ? "" : "Conectado ao codex app-server local.");
+  setStatus(running ? "running" : "ready", running ? "" : tr("Conectado ao codex app-server local."));
   renderThreadList();
   renderUsagePanel();
   scrollBottom(true);
@@ -878,7 +878,7 @@ function connectEvents() {
     else if (data.kind === "serverRequest") renderServerRequest(data.message);
     else if (data.kind === "serverRequestResolved") document.getElementById(`approval-${data.id}`)?.remove();
     else if (data.kind === "bridge") {
-      if (data.status === "ready") setStatus(running ? "running" : "ready", "Conectado ao codex app-server local.");
+      if (data.status === "ready") setStatus(running ? "running" : "ready", tr("Conectado ao codex app-server local."));
       else { setStatus("error", "app-server parado"); banner(data.message || "codex app-server encerrou."); }
     } else if (data.kind === "terminal") appendTerminal(data.data, data.id || "main");
     else if (data.kind === "terminalExit") markTermDead(data.id);
@@ -893,7 +893,7 @@ function connectEvents() {
     }
   };
   source.onopen = () => setStatus(running ? "running" : "ready",
-    running ? "" : "Conectado ao codex app-server local.");
+    running ? "" : tr("Conectado ao codex app-server local."));
   source.onerror = () => setStatus("error", "Reconectando à UI local…");
 }
 
@@ -1204,6 +1204,13 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "2.8.5",
+    "date": "2026-12-17",
+    "items": [
+      "Dicionário inglês completado: Fixadas/Recentes, busca, + Nova, plano e status conectado"
+    ]
+  },
   {
     "version": "2.8.4",
     "date": "2026-12-17",
@@ -1829,7 +1836,7 @@ function setMicUi(active) {
   els.micBtn.setAttribute("aria-pressed", String(active));
   els.micBtn.textContent = active ? "⏹" : "🎤";
   if (active) els.hint.textContent = "Ouvindo… fale o prompt e toque em ⏹ para parar.";
-  else if (!running) els.hint.textContent = "Conectado ao codex app-server local.";
+  else if (!running) els.hint.textContent = tr("Conectado ao codex app-server local.");
 }
 function stopDictation() {
   wantDictation = false;
@@ -2532,6 +2539,13 @@ const I18N = {
     "🔍 Revisar o diff": "🔍 Review the diff", "🧪 Rodar os testes": "🧪 Run the tests",
     "🧭 Explicar o projeto": "🧭 Explain the project", "🐛 Caçar bugs": "🐛 Hunt bugs",
     "📝 Resumir o estado": "📝 Summarize the state", "🚀 Próxima melhoria": "🚀 Next improvement",
+    "📌 Fixadas": "📌 Pinned", "Recentes": "Recent",
+    "Buscar conversas…": "Search conversations…",
+    "comando… (Enter executa, ↑ histórico)": "command… (Enter runs, ↑ history)",
+    "Buscar ação, conversa ou arquivo…": "Search action, conversation or file…",
+    "Conectado ao codex app-server local.": "Connected to the local codex app-server.",
+    "Conversa em andamento": "Conversation in progress",
+    "+ Nova": "+ New", "plano": "plan",
   },
 };
 function tr(key) {

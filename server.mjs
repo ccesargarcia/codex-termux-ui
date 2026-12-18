@@ -17,7 +17,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "2.8.4";
+const VERSION = "2.8.5";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -295,15 +295,15 @@ const INDEX_HTML = `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
-<link rel="stylesheet" href="/styles.css?v=2.8.4">
-<link rel="stylesheet" href="/vendor/xterm.css?v=2.8.4">
+<link rel="stylesheet" href="/styles.css?v=2.8.5">
+<link rel="stylesheet" href="/vendor/xterm.css?v=2.8.5">
 </head>
 <body>
 <div id="app">
   <aside id="drawer" aria-label="Conversas">
     <div class="drawer-head">
       <strong>Codex</strong>
-      <button id="newThreadBtn" class="btn primary small" type="button">+ Nova</button>
+      <button id="newThreadBtn" class="btn primary small" type="button" data-i18n="+ Nova">+ Nova</button>
     </div>
     <input id="threadSearch" type="search" placeholder="Buscar conversas…" autocomplete="off">
     <div class="thread-tabs" role="tablist" aria-label="Lista de conversas">
@@ -459,11 +459,11 @@ const INDEX_HTML = `<!doctype html>
     <div id="composerHint" class="muted small"></div>
   </main>
 </div>
-<script src="/vendor/xterm.js?v=2.8.4"></script>
-<script src="/vendor/addon-fit.js?v=2.8.4"></script>
-<script src="/utils.js?v=2.8.4"></script>
-<script src="/utils.js?v=2.8.4"></script>
-<script src="/app.js?v=2.8.4"></script>
+<script src="/vendor/xterm.js?v=2.8.5"></script>
+<script src="/vendor/addon-fit.js?v=2.8.5"></script>
+<script src="/utils.js?v=2.8.5"></script>
+<script src="/utils.js?v=2.8.5"></script>
+<script src="/app.js?v=2.8.5"></script>
 <div id="palette" hidden role="dialog" aria-label="Paleta de comandos">
   <input id="paletteInput" type="text" placeholder="Buscar ação, conversa ou arquivo…" autocomplete="off">
   <div id="paletteList"></div>

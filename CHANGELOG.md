@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.8.5 — 2026-12-17
+
+- Dicionário inglês completado: Fixadas/Recentes, busca, + Nova, plano e status conectado
+
 ## v2.8.4 — 2026-12-17
 
 - Tradução persiste no refresh: título, Fixadas e Recentes reaplicados após o boot
