@@ -17,7 +17,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "2.9.4";
+const VERSION = "2.9.5";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -295,8 +295,8 @@ const INDEX_HTML = `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
-<link rel="stylesheet" href="/styles.css?v=2.9.4">
-<link rel="stylesheet" href="/vendor/xterm.css?v=2.9.4">
+<link rel="stylesheet" href="/styles.css?v=2.9.5">
+<link rel="stylesheet" href="/vendor/xterm.css?v=2.9.5">
 </head>
 <body>
 <div id="app">
@@ -436,7 +436,7 @@ const INDEX_HTML = `<!doctype html>
       <form id="termForm"><span class="term-prompt">$</span><input id="termInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="comando… (Enter executa, ↑ histórico)"></form>
     </section>
     <div id="banner" hidden></div>
-    <div id="updateBar" hidden><span>🔄 Nova versão da UI instalada.</span><button id="updateRestartBtn" class="btn primary small" type="button" data-i18n="Reiniciar agora">Reiniciar agora</button><button id="updateDismissBtn" class="btn ghost small" type="button" data-i18n="Depois">Depois</button></div>
+    <div id="updateBar" hidden><span data-i18n="🔄 Nova versão da UI instalada.">🔄 Nova versão da UI instalada.</span><button id="updateRestartBtn" class="btn primary small" type="button" data-i18n="Reiniciar agora">Reiniciar agora</button><button id="updateDismissBtn" class="btn ghost small" type="button" data-i18n="Depois">Depois</button></div>
     <section id="transcript" aria-live="polite"></section>
     <section id="approvals"></section>
     <div id="snippetBar" hidden></div>
@@ -459,11 +459,11 @@ const INDEX_HTML = `<!doctype html>
     <div id="composerHint" class="muted small"></div>
   </main>
 </div>
-<script src="/vendor/xterm.js?v=2.9.4"></script>
-<script src="/vendor/addon-fit.js?v=2.9.4"></script>
-<script src="/utils.js?v=2.9.4"></script>
-<script src="/utils.js?v=2.9.4"></script>
-<script src="/app.js?v=2.9.4"></script>
+<script src="/vendor/xterm.js?v=2.9.5"></script>
+<script src="/vendor/addon-fit.js?v=2.9.5"></script>
+<script src="/utils.js?v=2.9.5"></script>
+<script src="/utils.js?v=2.9.5"></script>
+<script src="/app.js?v=2.9.5"></script>
 <div id="palette" hidden role="dialog" aria-label="Paleta de comandos">
   <input id="paletteInput" type="text" placeholder="Buscar ação, conversa ou arquivo…" autocomplete="off">
   <div id="paletteList"></div>

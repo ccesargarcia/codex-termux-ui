@@ -1205,6 +1205,13 @@ $("termRestartBtn").onclick = async () => {
 
 const CHANGELOG = [
   {
+    "version": "2.9.5",
+    "date": "2026-12-17",
+    "items": [
+      "Aviso de nova versão instalada traduzido"
+    ]
+  },
+  {
     "version": "2.9.4",
     "date": "2026-12-17",
     "items": [
@@ -2590,6 +2597,7 @@ const I18N = {
     "📝 Resumir o estado": "📝 Summarize the state", "🚀 Próxima melhoria": "🚀 Next improvement",
     "📌 Fixadas": "📌 Pinned", "Recentes": "Recent",
     "uso": "usage",
+    "🔄 Nova versão da UI instalada.": "🔄 New UI version installed.",
     "untrusted — perguntar sempre": "untrusted — always ask",
     "on-request — quando pedir": "on-request — when requested",
     "never — nunca perguntar": "never — never ask",
