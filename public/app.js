@@ -1205,6 +1205,13 @@ $("termRestartBtn").onclick = async () => {
 
 const CHANGELOG = [
   {
+    "version": "2.9.4",
+    "date": "2026-12-17",
+    "items": [
+      "Opções de aprovação traduzidas (always ask / when requested / never ask)"
+    ]
+  },
+  {
     "version": "2.9.3",
     "date": "2026-12-17",
     "items": [
@@ -2583,6 +2590,9 @@ const I18N = {
     "📝 Resumir o estado": "📝 Summarize the state", "🚀 Próxima melhoria": "🚀 Next improvement",
     "📌 Fixadas": "📌 Pinned", "Recentes": "Recent",
     "uso": "usage",
+    "untrusted — perguntar sempre": "untrusted — always ask",
+    "on-request — quando pedir": "on-request — when requested",
+    "never — nunca perguntar": "never — never ask",
     "☀ Manter a tela acesa com a UI aberta": "☀ Keep the screen awake while the UI is open",
     "Atalhos: Ctrl+K buscar conversa · Alt+N nova conversa · Ctrl+. parar turno · Alt+C copiar última resposta · Ctrl+/ configurações · Esc fechar painéis": "Shortcuts: Ctrl+K search conversation · Alt+N new conversation · Ctrl+. stop turn · Alt+C copy last reply · Ctrl+/ settings · Esc close panels",
     "🔔 Notificar quando concluir ou pedir aprovação (com a aba em segundo plano)": "🔔 Notify when a turn finishes or approval is requested (with the tab in the background)",

@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.9.4 — 2026-12-17
+
+- Opções de aprovação traduzidas (always ask / when requested / never ask)
+
 ## v2.9.3 — 2026-12-17
 
 - Configurações traduzidas: tela acesa, atalhos, notificações e nota do modelo
