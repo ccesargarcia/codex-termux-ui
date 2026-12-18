@@ -67,7 +67,7 @@ function setStatus(kind, label) {
     : (label || "");
   els.stopBtn.hidden = !running;
   els.queueBtn.hidden = !running;
-  els.sendBtn.textContent = running ? t("Direcionar") : t("Enviar");
+  els.sendBtn.textContent = running ? tr("Direcionar") : tr("Enviar");
 }
 function scrollBottom(force = false) {
   const el = els.transcript;
@@ -308,7 +308,7 @@ function renderThreadList() {
   els.threadList.innerHTML = list.length ? "" : `<div class="muted small" style="padding:8px">${showArchived ? "Nenhuma conversa arquivada." : "Nenhuma conversa encontrada."}</div>`;
   let lastSection = null;
   for (const t of list) {
-    const section = showArchived ? null : (isPinned(t.id) ? t("📌 Fixadas") : t("Recentes"));
+    const section = showArchived ? null : (isPinned(t.id) ? tr("📌 Fixadas") : tr("Recentes"));
     if (section && section !== lastSection && list.some((x) => isPinned(x.id))) {
       const head = document.createElement("div");
       head.className = "thread-section";
@@ -506,10 +506,10 @@ function renderWelcome() {
   const div = document.createElement("div");
   div.className = "welcome";
   div.innerHTML = `<div class="welcome-logo">&gt;_</div>
-    <h1>${esc(t(greeting))}. ${esc(t("Vamos codar?"))}</h1>
-    <p class="muted">${esc(t("Nova conversa em"))} <strong>${esc(project)}</strong>. ${esc(t("A sessão só é criada no primeiro envio, igual a abrir o codex nesse projeto."))}</p>
+    <h1>${esc(tr(greeting))}. ${esc(tr("Vamos codar?"))}</h1>
+    <p class="muted">${esc(tr("Nova conversa em"))} <strong>${esc(project)}</strong>. ${esc(tr("A sessão só é criada no primeiro envio, igual a abrir o codex nesse projeto."))}</p>
     <div class="welcome-grid">${WELCOME_SUGGESTIONS.map(([label, prompt], i) =>
-      `<button type="button" class="welcome-card" data-suggestion="${i}">${esc(t(label))}</button>`).join("")}</div>`;
+      `<button type="button" class="welcome-card" data-suggestion="${i}">${esc(tr(label))}</button>`).join("")}</div>`;
   div.querySelectorAll("[data-suggestion]").forEach((btn) => {
     btn.onclick = () => {
       els.prompt.value = WELCOME_SUGGESTIONS[Number(btn.dataset.suggestion)][1];
@@ -529,7 +529,7 @@ function newThread() {
   els.threadTitle.textContent = "Nova conversa";
   clearTranscript();
   renderWelcome();
-  setStatus("ready", t("Conectado ao codex app-server local."));
+  setStatus("ready", tr("Conectado ao codex app-server local."));
   renderThreadList();
   closeDrawer();
   els.prompt.focus();
@@ -805,7 +805,7 @@ function onNotification(msg) {
         if (thinkingEl) { thinkingEl.remove(); thinkingEl = null; }
         for (const item of params.turn?.items || []) upsertItem(item);
         if (params.turn?.status === "failed") banner(params.turn.error?.message || "O turno falhou.");
-        setStatus("ready", t("Conectado ao codex app-server local."));
+        setStatus("ready", tr("Conectado ao codex app-server local."));
         notifyUser(
           params.turn?.status === "failed" ? "Codex: turno falhou" : "Codex concluiu",
           els.threadTitle.textContent || "Turno finalizado.");
@@ -941,7 +941,7 @@ $("restartBtn").onclick = async () => {
     currentTurnId = null;
     els.approvals.innerHTML = "";
     if (thinkingEl) { thinkingEl.remove(); thinkingEl = null; }
-    setStatus("ready", t("Conectado ao codex app-server local."));
+    setStatus("ready", tr("Conectado ao codex app-server local."));
     banner("app-server reiniciado.", true);
     await refreshThreads();
     if (currentThreadId) await openThread(currentThreadId);
@@ -1204,6 +1204,13 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "2.8.3",
+    "date": "2026-12-17",
+    "items": [
+      "Correção do erro 't is not a function' na lista de conversas"
+    ]
+  },
   {
     "version": "2.8.2",
     "date": "2026-12-17",
@@ -1521,7 +1528,7 @@ async function viewFile(path) {
   };
   document.getElementById("copyPathBtn").onclick = async () => {
     await navigator.clipboard.writeText(path);
-    banner(t("Caminho copiado."), true);
+    banner(tr("Caminho copiado."), true);
   };
 }
 document.getElementById("filesBtn") && ($("filesBtn").onclick = async () => {
@@ -2458,7 +2465,7 @@ function showError(err) {
 // Busca na conversa, fonte e aviso de release
 // ---------------------------------------------------------------------------
 function searchInConversation() {
-  const q = prompt(t("Buscar nesta conversa:"));
+  const q = prompt(tr("Buscar nesta conversa:"));
   if (!q) return;
   const found = window.find ? window.find(q) : false;
   if (!found) banner(`Não achei "${q}" na parte visível da conversa.`, true);
@@ -2520,7 +2527,7 @@ const I18N = {
     "📝 Resumir o estado": "📝 Summarize the state", "🚀 Próxima melhoria": "🚀 Next improvement",
   },
 };
-function t(key) {
+function tr(key) {
   const dict = I18N[settings.language || "pt-BR"] || {};
   return dict[key] || key;
 }

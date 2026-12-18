@@ -385,7 +385,7 @@ test("terminal redimensionável: alça, persistência e fit", () => {
 
 test("versão e changelog dentro da ferramenta", () => {
   assert.ok(Array.isArray(T.CHANGELOG) && T.CHANGELOG.length >= 10);
-  assert.equal(T.CHANGELOG[0].version, "2.8.2");
+  assert.equal(T.CHANGELOG[0].version, "2.8.3");
   assert.match(serverSource, /id="aboutBtn"/);
   assert.match(serverSource, /id="aboutPanel"/);
   assert.match(appSource, /renderAbout/);
@@ -487,6 +487,11 @@ test("i18n não destrói seletores e persiste no boot", () => {
 });
 
 test("home traduzida: welcome usa t() nas sugestões", () => {
-  assert.match(appSource, /t\(label\)/);
+  assert.match(appSource, /tr\(label\)/);
   assert.match(appSource, /Review the diff/);
+});
+
+test("regressão: helper de tradução não colide com variável t", () => {
+  assert.match(appSource, /function tr\(key\)/);
+  assert.doesNotMatch(appSource, /isPinned\(t\.id\) \? t\(/);
 });

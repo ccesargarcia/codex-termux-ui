@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.8.3 — 2026-12-17
+
+- Correção do erro 't is not a function' na lista de conversas
+
 ## v2.8.2 — 2026-12-17
 
 - Home (boas-vindas e sugestões) e seções Fixadas/Recentes também em inglês
