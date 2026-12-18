@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v3.1.2 — 2026-12-18
+
+- Texto em streaming sem piscar: animação só na primeira exibição
+
 ## v3.1.1 — 2026-12-18
 
 - Cache de conversas abertas: voltar a uma conversa é instantâneo

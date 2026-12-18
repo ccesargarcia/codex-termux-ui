@@ -234,7 +234,9 @@ function upsertItem(item) {
   let el = prev?.el;
   if (!el) {
     el = document.createElement("div");
+    el.className = "msg-new";
     els.transcript.appendChild(el);
+    setTimeout(() => el.classList.remove("msg-new"), 300);
   }
   el.innerHTML = html;
   el.style.display = html ? "" : "none";
@@ -1240,6 +1242,13 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "3.1.2",
+    "date": "2026-12-18",
+    "items": [
+      "Texto em streaming sem piscar: animação só na primeira exibição"
+    ]
+  },
   {
     "version": "3.1.1",
     "date": "2026-12-18",
