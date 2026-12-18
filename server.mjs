@@ -775,7 +775,7 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, await gitInfo(cwd));
       }
       if (req.method === "POST" && url.pathname === "/api/git-commit") {
-        const body = await readJsonBody(req);
+        const body = await readBody(req);
         const cwd = resolve(String(body.cwd || args.cwd).replace(/^~(?=$|\/)/, homedir()));
         const message = String(body.message || "").trim();
         if (!message) return sendJson(res, 400, { error: "Mensagem do commit vazia." });
