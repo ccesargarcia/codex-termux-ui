@@ -17,7 +17,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "2.6.0";
+const VERSION = "2.7.0";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -295,8 +295,8 @@ const INDEX_HTML = `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
-<link rel="stylesheet" href="/styles.css?v=2.6.0">
-<link rel="stylesheet" href="/vendor/xterm.css?v=2.6.0">
+<link rel="stylesheet" href="/styles.css?v=2.7.0">
+<link rel="stylesheet" href="/vendor/xterm.css?v=2.7.0">
 </head>
 <body>
 <div id="app">
@@ -371,6 +371,12 @@ const INDEX_HTML = `<!doctype html>
           </select>
         </label>
       </div>
+      <label>Idioma / Language
+        <select id="languageSelect">
+          <option value="pt-BR">Português (Brasil)</option>
+          <option value="en">English</option>
+        </select>
+      </label>
       <label>Tamanho da fonte das mensagens
         <select id="fontSizeSelect">
           <option value="13">Pequena</option>
@@ -453,9 +459,11 @@ const INDEX_HTML = `<!doctype html>
     <div id="composerHint" class="muted small"></div>
   </main>
 </div>
-<script src="/vendor/xterm.js?v=2.6.0"></script>
-<script src="/vendor/addon-fit.js?v=2.6.0"></script>
-<script src="/app.js?v=2.6.0"></script>
+<script src="/vendor/xterm.js?v=2.7.0"></script>
+<script src="/vendor/addon-fit.js?v=2.7.0"></script>
+<script src="/utils.js?v=2.7.0"></script>
+<script src="/utils.js?v=2.7.0"></script>
+<script src="/app.js?v=2.7.0"></script>
 <div id="palette" hidden role="dialog" aria-label="Paleta de comandos">
   <input id="paletteInput" type="text" placeholder="Buscar ação, conversa ou arquivo…" autocomplete="off">
   <div id="paletteList"></div>
@@ -476,7 +484,7 @@ const INDEX_HTML = `<!doctype html>
 const UPLOAD_DIR = join(homedir(), ".cache", "codex-termux-ui", "uploads");
 
 // Detecção de atualização: mtimes dos arquivos da UI no boot vs. agora.
-const UI_FILES = ["server.mjs", "public/app.js", "public/styles.css", "public/sw.js"];
+const UI_FILES = ["server.mjs", "public/app.js", "public/utils.js", "public/styles.css", "public/sw.js"];
 function uiMtimes() {
   const out = {};
   for (const rel of UI_FILES) {
@@ -751,8 +759,8 @@ const server = http.createServer(async (req, res) => {
         res.write(`data: ${JSON.stringify({ kind: "state", state: bridge.state() })}\n\n`);
         bridge.listeners.add(res);
         for (const [tid, session] of terminal.sessions) {
-          if (session.buffer?.length) {
-            res.write(`data: ${JSON.stringify({ kind: "terminal", id: tid, data: session.buffer.join("") })}\n\n`);
+          for (const data of session.buffer || []) {
+            res.write(`data: ${JSON.stringify({ kind: "terminal", id: tid, data })}\n\n`);
           }
         }
         const ping = setInterval(() => { try { res.write(": ping\n\n"); } catch { /* noop */ } }, 25_000);

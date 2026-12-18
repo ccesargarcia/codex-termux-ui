@@ -2,6 +2,12 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.7.0 — 2026-12-17
+
+- Rodada estrutural: utilitários puros em public/utils.js
+- Inglês opcional nas configurações (rótulos principais)
+- Teste e2e contra o servidor real: HTML, assets, commit Git e buffer do terminal
+
 ## v2.6.0 — 2026-12-17
 
 - Tabelas markdown renderizadas e botão Copiar nos blocos de código

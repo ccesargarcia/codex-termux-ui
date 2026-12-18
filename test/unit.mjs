@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const appSource = readFileSync(join(ROOT, "public/app.js"), "utf8");
+const utilsSource = readFileSync(join(ROOT, "public/utils.js"), "utf8");
+const appSource = utilsSource + "\n" + readFileSync(join(ROOT, "public/app.js"), "utf8");
 const serverSource = readFileSync(join(ROOT, "server.mjs"), "utf8");
 const cssSource = readFileSync(join(ROOT, "public/styles.css"), "utf8");
 
@@ -384,7 +385,7 @@ test("terminal redimensionável: alça, persistência e fit", () => {
 
 test("versão e changelog dentro da ferramenta", () => {
   assert.ok(Array.isArray(T.CHANGELOG) && T.CHANGELOG.length >= 10);
-  assert.equal(T.CHANGELOG[0].version, "2.6.0");
+  assert.equal(T.CHANGELOG[0].version, "2.7.0");
   assert.match(serverSource, /id="aboutBtn"/);
   assert.match(serverSource, /id="aboutPanel"/);
   assert.match(appSource, /renderAbout/);
@@ -430,7 +431,7 @@ test("regressão usageSeq: declarado no bloco de estado inicial", () => {
   const decl = appSource.indexOf("let usageSeq = 0;");
   const boot = appSource.indexOf("(async function boot()");
   const refresh = appSource.indexOf("async function refreshUsage()");
-  assert.ok(decl > 0 && decl < 3000, "usageSeq declarado cedo");
+  assert.ok(decl > 0 && decl < 9000, "usageSeq declarado cedo");
   assert.ok(decl < refresh && decl < boot);
   assert.equal(appSource.match(/let usageSeq/g).length, 1);
 });
@@ -465,4 +466,10 @@ test("v2.6: tabelas, copiar código, token fora da URL, retry, commit", () => {
   assert.match(serverSource, /git-commit/);
   assert.match(serverSource, /session\.buffer/);
   assert.match(appSource, /checkReleaseNotice/);
+});
+
+test("v2.7: utils extraído e i18n presente", () => {
+  assert.match(utilsSource, /function md\(text\)/);
+  assert.match(serverSource, /utils\.js/);
+  assert.match(appSource, /applyLanguage/);
 });

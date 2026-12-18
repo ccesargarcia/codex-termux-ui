@@ -9,10 +9,10 @@
   "name": "codex-termux-ui",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test test/unit.mjs && node test/smoke.mjs"
+    "test": "node --test test/unit.mjs && node test/smoke.mjs && node test/e2e.mjs"
   },
   "type": "module",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "license": "MIT",
   "keywords": [
     "codex",
