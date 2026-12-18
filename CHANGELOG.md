@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.5.3 — 2026-12-17
+
+- Aba de terminal encerrada ganha aviso e botão de reiniciar; some a caixa vazia acima do terminal
+
 ## v2.5.2 — 2026-12-17
 
 - Tela inicial compacta no celular, sem barra de rolagem na home

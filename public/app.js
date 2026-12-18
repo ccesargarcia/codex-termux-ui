@@ -921,6 +921,7 @@ function connectEvents() {
       if (data.status === "ready") setStatus(running ? "running" : "ready", "Conectado ao codex app-server local.");
       else { setStatus("error", "app-server parado"); banner(data.message || "codex app-server encerrou."); }
     } else if (data.kind === "terminal") appendTerminal(data.data, data.id || "main");
+    else if (data.kind === "terminalExit") markTermDead(data.id);
     else if (data.kind === "state") {
       for (const msg of data.state.pendingServerRequests || []) renderServerRequest(msg);
       if (eventsSeen) {
@@ -1039,24 +1040,36 @@ function activeTab() { return termTabs.find((x) => x.id === activeTermId) || nul
 function appendTerminal(data, id = "main") {
   const bytes = Uint8Array.from(atob(data || ""), (c) => c.charCodeAt(0));
   const tab = termTabs.find((x) => x.id === id);
-  if (tab?.term) { tab.term.write(bytes); return; }
+  if (tab?.term) {
+    document.getElementById("termOutput").hidden = true;
+    tab.term.write(bytes);
+    return;
+  }
   const out = document.getElementById("termOutput");
   if (!out) return;
   out.hidden = false;
   out.textContent = (out.textContent + stripAnsi(new TextDecoder().decode(bytes))).slice(-60_000);
   out.scrollTop = out.scrollHeight;
 }
+function markTermDead(id) {
+  const tab = termTabs.find((x) => x.id === id);
+  if (!tab) return;
+  tab.dead = true;
+  renderTermTabs();
+}
 function renderTermTabs() {
   const bar = document.getElementById("termTabs");
   if (!bar) return;
   bar.innerHTML = termTabs.map((tab) =>
     `<span class="term-tab${tab.id === activeTermId ? " active" : ""}" data-tab="${esc(tab.id)}">
-       <button type="button" class="term-tab-label" data-activate="${esc(tab.id)}">${esc(tab.label)}</button>
+       <button type="button" class="term-tab-label" data-activate="${esc(tab.id)}">${tab.dead ? "⚠ " : ""}${esc(tab.label)}${tab.dead ? " (encerrado)" : ""}</button>
+       ${tab.dead ? `<button type="button" class="term-tab-close" data-restart="${esc(tab.id)}" title="Reiniciar shell nesta aba">↻</button>` : ""}
        <button type="button" class="term-tab-close" data-close="${esc(tab.id)}" aria-label="Fechar terminal">×</button>
      </span>`).join("") +
     `<button type="button" id="termNewTab" class="btn ghost small" title="Novo terminal">＋</button>`;
   bar.querySelectorAll("[data-activate]").forEach((b) => { b.onclick = () => activateTermTab(b.dataset.activate); });
   bar.querySelectorAll("[data-close]").forEach((b) => { b.onclick = () => closeTermTab(b.dataset.close); });
+  bar.querySelectorAll("[data-restart]").forEach((b) => { b.onclick = () => restartTermTab(b.dataset.restart).catch(showError); });
   document.getElementById("termNewTab").onclick = () => createTermTab().catch(showError);
 }
 function activateTermTab(id) {
@@ -1108,6 +1121,18 @@ async function createTermTab() {
   tab.cwd = data.cwd;
   if (activeTermId === id) document.getElementById("termCwd").textContent = data.cwd;
   return tab;
+}
+async function restartTermTab(id) {
+  const tab = termTabs.find((x) => x.id === id);
+  if (!tab) return;
+  tab.dead = false;
+  tab.term?.reset();
+  activateTermTab(id);
+  const data = await api("/api/terminal/start", { method: "POST",
+    body: JSON.stringify({ id, cwd: settings.cwd, cols: tab.term?.cols || 100, rows: tab.term?.rows || 28 }) });
+  tab.cwd = data.cwd;
+  document.getElementById("termCwd").textContent = data.cwd;
+  renderTermTabs();
 }
 async function closeTermTab(id) {
   const idx = termTabs.findIndex((x) => x.id === id);
@@ -1210,6 +1235,13 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "2.5.3",
+    "date": "2026-12-17",
+    "items": [
+      "Aba de terminal encerrada ganha aviso e botão de reiniciar; some a caixa vazia acima do terminal"
+    ]
+  },
   {
     "version": "2.5.2",
     "date": "2026-12-17",
