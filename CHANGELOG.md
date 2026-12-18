@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.9.3 — 2026-12-17
+
+- Configurações traduzidas: tela acesa, atalhos, notificações e nota do modelo
+
 ## v2.9.2 — 2026-12-17
 
 - Chip de uso traduzido já na abertura e ao trocar o idioma

@@ -17,7 +17,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "2.9.2";
+const VERSION = "2.9.3";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -295,8 +295,8 @@ const INDEX_HTML = `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
-<link rel="stylesheet" href="/styles.css?v=2.9.2">
-<link rel="stylesheet" href="/vendor/xterm.css?v=2.9.2">
+<link rel="stylesheet" href="/styles.css?v=2.9.3">
+<link rel="stylesheet" href="/vendor/xterm.css?v=2.9.3">
 </head>
 <body>
 <div id="app">
@@ -416,10 +416,10 @@ const INDEX_HTML = `<!doctype html>
       <label><span data-i18n="Snippets rápidos (um por linha: nome | texto)">Snippets rápidos (um por linha: nome | texto)</span>
         <textarea id="snippetsInput" rows="4" spellcheck="false"></textarea>
       </label>
-      <label class="notify-label"><input id="wakeLockToggle" type="checkbox"> ☀ Manter a tela acesa com a UI aberta</label>
-      <div class="muted small">Atalhos: Ctrl+K buscar conversa · Alt+N nova conversa · Ctrl+. parar turno · Alt+C copiar última resposta · Ctrl+/ configurações · Esc fechar painéis</div>
-      <label class="notify-label"><input id="notifyToggle" type="checkbox"> 🔔 Notificar quando concluir ou pedir aprovação (com a aba em segundo plano)</label>
-      <p class="muted small">Modelo/esforço/aprovação valem já no próximo turno; projeto (cwd) e sandbox valem para a próxima conversa. Sem selecionar, vale o seu ~/.codex/config.toml, igual ao CLI.</p>
+      <label class="notify-label"><input id="wakeLockToggle" type="checkbox"> <span data-i18n="☀ Manter a tela acesa com a UI aberta">☀ Manter a tela acesa com a UI aberta</span></label>
+      <div class="muted small" data-i18n="Atalhos: Ctrl+K buscar conversa · Alt+N nova conversa · Ctrl+. parar turno · Alt+C copiar última resposta · Ctrl+/ configurações · Esc fechar painéis">Atalhos: Ctrl+K buscar conversa · Alt+N nova conversa · Ctrl+. parar turno · Alt+C copiar última resposta · Ctrl+/ configurações · Esc fechar painéis</div>
+      <label class="notify-label"><input id="notifyToggle" type="checkbox"> <span data-i18n="🔔 Notificar quando concluir ou pedir aprovação (com a aba em segundo plano)">🔔 Notificar quando concluir ou pedir aprovação (com a aba em segundo plano)</span></label>
+      <p class="muted small" data-i18n="Modelo/esforço/aprovação valem já no próximo turno; projeto (cwd) e sandbox valem para a próxima conversa. Sem selecionar, vale o seu ~/.codex/config.toml, igual ao CLI.">Modelo/esforço/aprovação valem já no próximo turno; projeto (cwd) e sandbox valem para a próxima conversa. Sem selecionar, vale o seu ~/.codex/config.toml, igual ao CLI.</p>
     </section>
     <section id="usagePanel" class="panel" hidden></section>
     <section id="gitPanel" class="panel" hidden></section>
@@ -459,11 +459,11 @@ const INDEX_HTML = `<!doctype html>
     <div id="composerHint" class="muted small"></div>
   </main>
 </div>
-<script src="/vendor/xterm.js?v=2.9.2"></script>
-<script src="/vendor/addon-fit.js?v=2.9.2"></script>
-<script src="/utils.js?v=2.9.2"></script>
-<script src="/utils.js?v=2.9.2"></script>
-<script src="/app.js?v=2.9.2"></script>
+<script src="/vendor/xterm.js?v=2.9.3"></script>
+<script src="/vendor/addon-fit.js?v=2.9.3"></script>
+<script src="/utils.js?v=2.9.3"></script>
+<script src="/utils.js?v=2.9.3"></script>
+<script src="/app.js?v=2.9.3"></script>
 <div id="palette" hidden role="dialog" aria-label="Paleta de comandos">
   <input id="paletteInput" type="text" placeholder="Buscar ação, conversa ou arquivo…" autocomplete="off">
   <div id="paletteList"></div>
