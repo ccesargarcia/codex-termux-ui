@@ -285,7 +285,7 @@ test("modal de imagem: clique abre, baixar é link download, Esc fecha", () => {
 
 test("menu de contexto da conversa: ações esperadas", () => {
   assert.equal(T.threadMenuActions().map((a) => a.id).join(","),
-    "open,pin,rename,fork,copyId,archive");
+    "open,pin,main,rename,fork,copyId,archive");
 });
 
 test("aba Arquivadas: filtro archived, desarquivar no menu e abas na lateral", () => {
@@ -385,7 +385,7 @@ test("terminal redimensionável: alça, persistência e fit", () => {
 
 test("versão e changelog dentro da ferramenta", () => {
   assert.ok(Array.isArray(T.CHANGELOG) && T.CHANGELOG.length >= 10);
-  assert.equal(T.CHANGELOG[0].version, "2.9.5");
+  assert.equal(T.CHANGELOG[0].version, "3.0.0");
   assert.match(serverSource, /id="aboutBtn"/);
   assert.match(serverSource, /id="aboutPanel"/);
   assert.match(appSource, /renderAbout/);
@@ -512,4 +512,10 @@ test("painel de uso sem literais pt fora do dicionário", () => {
     appSource.indexOf("async function refreshUsage"));
   for (const s of ["· plano ", ": \"sem créditos\"", ">Tokens por dia"])
     assert.ok(!panel.includes(s), s);
+});
+
+test("grupos Principais/Específicas", () => {
+  assert.ok(appSource.includes("toggleMain"));
+  assert.ok(appSource.includes('tr("Principais")'));
+  assert.ok(appSource.includes('tr("Específicas")'));
 });

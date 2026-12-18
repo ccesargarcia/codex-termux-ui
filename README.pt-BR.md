@@ -20,7 +20,7 @@ mesma interface JSON-RPC que alimenta a extensão do VS Code — então você te
 - imagens geradas pelo Codex exibidas no chat, com visualizador em tela
   cheia e download nativo; cards de comando colapsáveis;
 - fila de prompts enquanto um turno roda, projetos recentes, skills clicáveis, status dos servidores MCP e renomear/fork/arquivar conversa, com aba Arquivadas para desarquivar;
-- conversas fixadas no topo (📌 Fixadas / Recentes, pelo menu ⋮ ou clique direito, salvo no aparelho);
+- conversas fixadas, grupos Principais/Específicas no topo (📌 Fixadas / Recentes, pelo menu ⋮ ou clique direito, salvo no aparelho);
 - painel **Sobre** (ℹ no rodapé do menu lateral) com a versão instalada e o changelog completo, também em [CHANGELOG.md](CHANGELOG.md);
 - notificação ao concluir turno / pedir aprovação (🔔 nas configurações, só com a aba em segundo plano; título da aba + vibração como reforço);
 - ditado por voz em pt-BR (🎤, Web Speech API do navegador; texto entra ao vivo no composer);

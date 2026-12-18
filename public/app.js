@@ -286,6 +286,14 @@ function showThinking() {
 function threadTitle(t) { return t.name || t.preview || t.id.slice(0, 8); }
 function pinnedIds() { return Array.isArray(settings.pinnedThreads) ? settings.pinnedThreads : []; }
 function isPinned(id) { return pinnedIds().includes(id); }
+function mainIds() { return Array.isArray(settings.mainThreads) ? settings.mainThreads : []; }
+function isMain(id) { return mainIds().includes(id); }
+function toggleMain(id) {
+  const mains = mainIds();
+  settings.mainThreads = mains.includes(id) ? mains.filter((m) => m !== id) : [id, ...mains];
+  saveSettings();
+  renderThreadList();
+}
 function togglePin(id) {
   const pins = pinnedIds();
   settings.pinnedThreads = pins.includes(id) ? pins.filter((p) => p !== id) : [id, ...pins];
@@ -294,7 +302,10 @@ function togglePin(id) {
 }
 function sortThreads(list) {
   const pins = pinnedIds();
+  const mains = mainIds();
   return [...list].sort((a, b) => {
+    const ma = mains.includes(a.id) ? 0 : 1, mb = mains.includes(b.id) ? 0 : 1;
+    if (ma !== mb) return ma - mb;
     const pa = pins.indexOf(a.id), pb = pins.indexOf(b.id);
     if (pa >= 0 && pb >= 0) return pa - pb;
     if (pa >= 0) return -1;
@@ -308,8 +319,8 @@ function renderThreadList() {
   els.threadList.innerHTML = list.length ? "" : `<div class="muted small" style="padding:8px">${showArchived ? "Nenhuma conversa arquivada." : "Nenhuma conversa encontrada."}</div>`;
   let lastSection = null;
   for (const t of list) {
-    const section = showArchived ? null : (isPinned(t.id) ? tr("📌 Fixadas") : tr("Recentes"));
-    if (section && section !== lastSection && list.some((x) => isPinned(x.id))) {
+    const section = showArchived ? null : (isMain(t.id) ? tr("Principais") : tr("Específicas"));
+    if (section && section !== lastSection && list.some((x) => isMain(x.id))) {
       const head = document.createElement("div");
       head.className = "thread-section";
       head.textContent = section;
@@ -342,10 +353,11 @@ function renderThreadList() {
   }
 }
 
-function threadMenuActions(archived = showArchived, pinned = false) {
+function threadMenuActions(archived = showArchived, pinned = false, main = false) {
   return [
     { id: "open", label: "Abrir" },
     ...(archived ? [] : [{ id: "pin", label: pinned ? "Desafixar" : "📌 Fixar no topo" }]),
+    ...(archived ? [] : [{ id: "main", label: main ? "Mover para Específicas" : "⭐ Mover para Principais" }]),
     { id: "rename", label: "Renomear…" },
     { id: "fork", label: "Duplicar (fork)" },
     { id: "copyId", label: "Copiar ID" },
@@ -360,7 +372,7 @@ function openThreadMenu(thread, x, y) {
   threadMenuTarget = thread;
   const menu = document.getElementById("threadMenu");
   if (!menu) return;
-  menu.innerHTML = threadMenuActions(showArchived, isPinned(thread.id)).map((a) =>
+  menu.innerHTML = threadMenuActions(showArchived, isPinned(thread.id), isMain(thread.id)).map((a) =>
     `<button type="button" class="thread-menu-item${a.danger ? " danger" : ""}" data-action="${a.id}">${esc(a.label)}</button>`).join("");
   menu.hidden = false;
   const w = 200, h = menu.offsetHeight || 190;
@@ -408,6 +420,7 @@ document.addEventListener("click", (event) => {
       else if (action === "fork") await forkThreadById(thread.id);
       else if (action === "copyId") { await navigator.clipboard.writeText(thread.id); banner("ID da conversa copiado.", true); }
       else if (action === "pin") togglePin(thread.id);
+      else if (action === "main") toggleMain(thread.id);
       else if (action === "archive") await archiveThreadById(thread.id);
       else if (action === "unarchive") await unarchiveThreadById(thread.id);
     })().catch(showError);
@@ -1204,6 +1217,13 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "3.0.0",
+    "date": "2026-12-18",
+    "items": [
+      "Conversas em grupos na lateral: Principais e Específicas (menu ⋮ move entre elas)"
+    ]
+  },
   {
     "version": "2.9.5",
     "date": "2026-12-17",
@@ -2597,6 +2617,8 @@ const I18N = {
     "📝 Resumir o estado": "📝 Summarize the state", "🚀 Próxima melhoria": "🚀 Next improvement",
     "📌 Fixadas": "📌 Pinned", "Recentes": "Recent",
     "uso": "usage",
+    "Principais": "Main", "Específicas": "Specific",
+    "⭐ Mover para Principais": "⭐ Move to Main", "Mover para Específicas": "Move to Specific",
     "🔄 Nova versão da UI instalada.": "🔄 New UI version installed.",
     "untrusted — perguntar sempre": "untrusted — always ask",
     "on-request — quando pedir": "on-request — when requested",
