@@ -2,6 +2,13 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.6.0 — 2026-12-17
+
+- Tabelas markdown renderizadas e botão Copiar nos blocos de código
+- Token removido da URL após salvar; fila com botão de tentar de novo
+- Buffer do terminal reenviado ao reconectar; busca na conversa (Ctrl+F)
+- Tamanho de fonte ajustável, aviso de release nova e commit pelo painel Git
+
 ## v2.5.5 — 2026-12-17
 
 - Fim do deslocamento horizontal: conteúdo longo quebra dentro da tela

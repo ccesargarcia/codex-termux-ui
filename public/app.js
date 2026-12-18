@@ -27,6 +27,10 @@ if (urlParams.get("token")) {
   history.replaceState(null, "", location.pathname);
 }
 const TOKEN = localStorage.getItem("codexUiToken") || "";
+if (urlParams.get("token")) {
+  urlParams.delete("token");
+  history.replaceState(null, "", location.pathname + (urlParams.toString() ? "?" + urlParams : ""));
+}
 
 const settings = Object.assign(
   { cwd: "", model: "", effort: "", approval: "", sandbox: "", notify: false, recentProjects: [], theme: "auto", wakeLock: false,
@@ -62,13 +66,19 @@ function md(text) {
     if (i % 2 === 1) {
       const nl = block.indexOf("\n");
       const code = nl >= 0 ? block.slice(nl + 1) : block;
-      html += `<pre><code>${highlightCode(code.replace(/\n$/, ""))}</code></pre>`;
+      html += `<div class="code-wrap"><button type="button" class="copy-code" title="Copiar código">Copiar</button><pre><code>${highlightCode(code.replace(/\n$/, ""))}</code></pre></div>`;
       return;
     }
     for (const para of block.split(/\n{2,}/)) {
       const lines = para.split("\n").filter((l) => l.trim() !== "");
       if (!lines.length) continue;
-      if (lines.every((l) => /^\s*[-*] /.test(l))) {
+      if (lines.length >= 2 && lines[0].includes("|") && /^\s*\|?[\s:|-]+\|?\s*$/.test(lines[1]) && lines[1].includes("-")) {
+        const cells = (l) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => c.trim());
+        const head = cells(lines[0]);
+        const rows = lines.slice(2).map(cells);
+        html += `<div class="table-wrap"><table><thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead>` +
+          `<tbody>${rows.map((r) => `<tr>${head.map((_, i) => `<td>${inline(r[i] || "")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+      } else if (lines.every((l) => /^\s*[-*] /.test(l))) {
         html += "<ul>" + lines.map((l) => `<li>${inline(l.replace(/^\s*[-*] /, ""))}</li>`).join("") + "</ul>";
       } else if (lines.every((l) => /^\s*\d+[.)] /.test(l))) {
         html += "<ol>" + lines.map((l) => `<li>${inline(l.replace(/^\s*\d+[.)] /, ""))}</li>`).join("") + "</ol>";
@@ -1016,7 +1026,8 @@ async function checkForUpdate() {
 }
 setInterval(checkForUpdate, 60_000);
 setTimeout(checkForUpdate, 3000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdate(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkForUpdate();
+  checkReleaseNotice(); });
 $("updateDismissBtn").onclick = () => {
   updateDismissed = true;
   document.getElementById("updateBar").hidden = true;
@@ -1149,7 +1160,7 @@ async function closeTermTab(id) {
       document.getElementById("termContainer").innerHTML = "";
       const out = document.getElementById("termOutput");
       out.textContent = ""; out.hidden = true;
-      document.getElementById("terminalPanel").hidden = true;
+      document.getElementById("termPanel").hidden = true;
       renderTermTabs();
     }
   } else renderTermTabs();
@@ -1243,6 +1254,16 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "2.6.0",
+    "date": "2026-12-17",
+    "items": [
+      "Tabelas markdown renderizadas e botão Copiar nos blocos de código",
+      "Token removido da URL após salvar; fila com botão de tentar de novo",
+      "Buffer do terminal reenviado ao reconectar; busca na conversa (Ctrl+F)",
+      "Tamanho de fonte ajustável, aviso de release nova e commit pelo painel Git"
+    ]
+  },
   {
     "version": "2.5.5",
     "date": "2026-12-17",
@@ -1697,6 +1718,14 @@ function renderAttachments() {
     remove.textContent = "✕";
     remove.setAttribute("aria-label", "Remover anexo");
     remove.onclick = () => { pendingAttachments.splice(i, 1); renderAttachments(); };
+    if (item.failed) {
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = "↻";
+      retry.title = "Tentar de novo";
+      retry.onclick = () => { item.failed = false; renderQueue(); processQueue(); };
+      chip.appendChild(retry);
+    }
     chip.appendChild(remove);
     els.attachments.appendChild(chip);
   });
@@ -2044,8 +2073,21 @@ async function refreshGit() {
       : `<div class="muted small">Árvore limpa.</div>`}
     ${info.stat ? `<pre class="git-stat">${esc(info.stat)}</pre>` : ""}
     ${info.diff ? `<details><summary>Diff completo${info.diffTruncated ? " (truncado)" : ""}</summary>${diffHtml(info.diff)}</details>` : ""}
+    ${info.files.length ? `<div class="git-commit"><input id="gitCommitMsg" type="text" placeholder="Mensagem do commit" autocomplete="off">
+      <button class="btn small" type="button" id="gitCommitBtn">Commit (add -A)</button></div>` : ""}
   `;
   $("gitRefreshBtn").onclick = () => refreshGit().catch(showError);
+  const commitBtn = $("gitCommitBtn");
+  if (commitBtn) commitBtn.onclick = async () => {
+    const message = $("gitCommitMsg").value.trim();
+    if (!message) { banner("Escreva a mensagem do commit.", true); return; }
+    if (!confirm(`Commitar ${info.files.length} arquivo(s) em ${settings.cwd}? (sem push)`)) return;
+    try {
+      const r = await api("/api/git-commit", { method: "POST", body: JSON.stringify({ cwd: settings.cwd, message }) });
+      banner(`Commit criado: ${r.summary || message}`, true);
+      await refreshGit();
+    } catch (err) { showError(err); }
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -2065,6 +2107,14 @@ function renderQueue() {
     remove.textContent = "✕";
     remove.setAttribute("aria-label", "Remover da fila");
     remove.onclick = () => { promptQueue.splice(i, 1); renderQueue(); };
+    if (item.failed) {
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.textContent = "↻";
+      retry.title = "Tentar de novo";
+      retry.onclick = () => { item.failed = false; renderQueue(); processQueue(); };
+      chip.appendChild(retry);
+    }
     chip.appendChild(remove);
     els.queueBar.appendChild(chip);
   });
@@ -2183,6 +2233,11 @@ function applyTheme() {
   if (theme === "auto") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
 }
+document.getElementById("fontSizeSelect")?.addEventListener("change", (e) => {
+  settings.fontSize = Number(e.target.value) || 15;
+  saveSettings();
+  applyFontSize();
+});
 els.themeSelect.onchange = () => {
   settings.theme = els.themeSelect.value;
   saveSettings();
@@ -2352,6 +2407,11 @@ document.addEventListener("visibilitychange", () => {
   if (!document.hidden && settings.wakeLock) requestWakeLock();
 });
 document.addEventListener("keydown", (event) => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "f" && !event.shiftKey) {
+    event.preventDefault();
+    searchInConversation();
+    return;
+  }
   const mod = event.ctrlKey || event.metaKey;
   if (mod && event.key.toLowerCase() === "k") {
     event.preventDefault();
@@ -2418,6 +2478,35 @@ function showError(err) {
 }
 
 // ---------------------------------------------------------------------------
+// Busca na conversa, fonte e aviso de release
+// ---------------------------------------------------------------------------
+function searchInConversation() {
+  const q = prompt("Buscar nesta conversa:");
+  if (!q) return;
+  const found = window.find ? window.find(q) : false;
+  if (!found) banner(`Não achei "${q}" na parte visível da conversa.`, true);
+}
+function applyFontSize() {
+  const size = settings.fontSize || 15;
+  document.documentElement.style.setProperty("--msg-font-size", size + "px");
+}
+async function checkReleaseNotice() {
+  try {
+    const last = Number(localStorage.getItem("codexUiReleaseCheck") || 0);
+    if (Date.now() - last < 24 * 3600 * 1000) return;
+    localStorage.setItem("codexUiReleaseCheck", String(Date.now()));
+    const state = await api("/api/state");
+    const res = await fetch("https://api.github.com/repos/ccesargarcia/codex-termux-ui/releases/latest");
+    if (!res.ok) return;
+    const rel = await res.json();
+    const latest = String(rel.tag_name || "").replace(/^v/, "");
+    const newer = latest && latest !== state.version &&
+      latest.split(".").map(Number).join(".") > state.version.split(".").map(Number).join(".");
+    if (newer) banner(`Nova versão da UI disponível: v${latest} — git pull && bash install.sh`, true);
+  } catch { /* sem rede, sem aviso */ }
+}
+
+// ---------------------------------------------------------------------------
 // Boot
 // ---------------------------------------------------------------------------
 (async function boot() {
@@ -2447,6 +2536,8 @@ function showError(err) {
     els.sandbox.value = settings.sandbox;
     els.notifyToggle.checked = Boolean(settings.notify);
     els.themeSelect.value = settings.theme || "auto";
+  const fs = document.getElementById("fontSizeSelect");
+  if (fs) fs.value = String(settings.fontSize || 15);
     els.snippetsInput.value = settings.snippets || "";
     els.wakeLockToggle.checked = Boolean(settings.wakeLock);
     if (settings.wakeLock) requestWakeLock();

@@ -17,7 +17,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "2.5.5";
+const VERSION = "2.6.0";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -295,8 +295,8 @@ const INDEX_HTML = `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
-<link rel="stylesheet" href="/styles.css?v=2.5.5">
-<link rel="stylesheet" href="/vendor/xterm.css?v=2.5.5">
+<link rel="stylesheet" href="/styles.css?v=2.6.0">
+<link rel="stylesheet" href="/vendor/xterm.css?v=2.6.0">
 </head>
 <body>
 <div id="app">
@@ -371,6 +371,14 @@ const INDEX_HTML = `<!doctype html>
           </select>
         </label>
       </div>
+      <label>Tamanho da fonte das mensagens
+        <select id="fontSizeSelect">
+          <option value="13">Pequena</option>
+          <option value="15">Normal</option>
+          <option value="17">Grande</option>
+          <option value="19">Extra grande</option>
+        </select>
+      </label>
       <label>Tema
         <select id="themeSelect">
           <option value="auto">Automático (sistema)</option>
@@ -445,9 +453,9 @@ const INDEX_HTML = `<!doctype html>
     <div id="composerHint" class="muted small"></div>
   </main>
 </div>
-<script src="/vendor/xterm.js?v=2.5.5"></script>
-<script src="/vendor/addon-fit.js?v=2.5.5"></script>
-<script src="/app.js?v=2.5.5"></script>
+<script src="/vendor/xterm.js?v=2.6.0"></script>
+<script src="/vendor/addon-fit.js?v=2.6.0"></script>
+<script src="/app.js?v=2.6.0"></script>
 <div id="palette" hidden role="dialog" aria-label="Paleta de comandos">
   <input id="paletteInput" type="text" placeholder="Buscar ação, conversa ou arquivo…" autocomplete="off">
   <div id="paletteList"></div>
@@ -664,9 +672,14 @@ const terminal = {
     this.stop(id);
     const shell = process.env.SHELL || "bash";
     const dir = cwd && existsSync(cwd) ? cwd : args.cwd;
-    const session = { proc: null, cwd: dir };
+    const session = { proc: null, cwd: dir, buffer: [] };
     this.sessions.set(id, session);
-    const emit = (chunk) => bridge.emit({ kind: "terminal", id, data: Buffer.from(chunk).toString("base64") });
+    const emit = (chunk) => {
+      const data = Buffer.from(chunk).toString("base64");
+      session.buffer.push(data);
+      if (session.buffer.join("").length > 400_000) session.buffer.splice(0, session.buffer.length - 50);
+      bridge.emit({ kind: "terminal", id, data });
+    };
     const wire = (proc) => {
       session.proc = proc;
       proc.stdout.on("data", emit);
@@ -737,6 +750,11 @@ const server = http.createServer(async (req, res) => {
         });
         res.write(`data: ${JSON.stringify({ kind: "state", state: bridge.state() })}\n\n`);
         bridge.listeners.add(res);
+        for (const [tid, session] of terminal.sessions) {
+          if (session.buffer?.length) {
+            res.write(`data: ${JSON.stringify({ kind: "terminal", id: tid, data: session.buffer.join("") })}\n\n`);
+          }
+        }
         const ping = setInterval(() => { try { res.write(": ping\n\n"); } catch { /* noop */ } }, 25_000);
         req.on("close", () => { clearInterval(ping); bridge.listeners.delete(res); });
         return;
@@ -755,6 +773,22 @@ const server = http.createServer(async (req, res) => {
         try { ok = statSync(cwd).isDirectory(); } catch { ok = false; }
         if (!ok) return sendJson(res, 400, { error: "cwd não é uma pasta válida." });
         return sendJson(res, 200, await gitInfo(cwd));
+      }
+      if (req.method === "POST" && url.pathname === "/api/git-commit") {
+        const body = await readJsonBody(req);
+        const cwd = resolve(String(body.cwd || args.cwd).replace(/^~(?=$|\/)/, homedir()));
+        const message = String(body.message || "").trim();
+        if (!message) return sendJson(res, 400, { error: "Mensagem do commit vazia." });
+        let ok = false;
+        try { ok = statSync(cwd).isDirectory(); } catch { ok = false; }
+        if (!ok) return sendJson(res, 400, { error: "cwd não é uma pasta válida." });
+        const run = (argv) => new Promise((resolveRun, rejectRun) => {
+          execFile("git", argv, { cwd, timeout: 30_000 }, (err, stdout, stderr) =>
+            err ? rejectRun(new Error(String(stderr || err.message).trim())) : resolveRun(String(stdout).trim()));
+        });
+        await run(["add", "-A"]);
+        const summary = await run(["commit", "-m", message]);
+        return sendJson(res, 200, { summary: summary.split("\n")[0] });
       }
       if (req.method === "GET" && url.pathname === "/api/files") {
         const raw = url.searchParams.get("cwd") || args.cwd;

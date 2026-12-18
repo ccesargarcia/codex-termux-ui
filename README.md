@@ -41,7 +41,7 @@ already use in the CLI.
 - Muse web-style redesign: welcome screen with suggestions, pill composer,
   animated thinking indicator
 - Terminal tabs (multiple shells), project file explorer with preview and
-  `@` mention, command palette (Ctrl+Shift+P)
+  `@` mention, command palette, markdown tables, copy-code buttons, in-conversation search, adjustable font size, git commit from the panel (Ctrl+Shift+P)
 - Recent projects, clickable skills, MCP server status
 - **About panel** (ℹ in the sidebar footer): installed version and the full
   changelog, also kept in [CHANGELOG.md](CHANGELOG.md)

@@ -384,7 +384,7 @@ test("terminal redimensionável: alça, persistência e fit", () => {
 
 test("versão e changelog dentro da ferramenta", () => {
   assert.ok(Array.isArray(T.CHANGELOG) && T.CHANGELOG.length >= 10);
-  assert.equal(T.CHANGELOG[0].version, "2.5.5");
+  assert.equal(T.CHANGELOG[0].version, "2.6.0");
   assert.match(serverSource, /id="aboutBtn"/);
   assert.match(serverSource, /id="aboutPanel"/);
   assert.match(appSource, /renderAbout/);
@@ -455,4 +455,14 @@ test("fechar última aba fecha o painel do terminal", () => {
 test("sem deslocamento horizontal no transcript", () => {
   assert.match(cssSource, /#transcript \{ overflow-x: hidden; \}/);
   assert.match(cssSource, /overflow-wrap: anywhere/);
+});
+
+test("v2.6: tabelas, copiar código, token fora da URL, retry, commit", () => {
+  assert.match(appSource, /table-wrap/);
+  assert.match(appSource, /copy-code/);
+  assert.match(appSource, /history\.replaceState/);
+  assert.match(appSource, /Tentar de novo/);
+  assert.match(serverSource, /git-commit/);
+  assert.match(serverSource, /session\.buffer/);
+  assert.match(appSource, /checkReleaseNotice/);
 });

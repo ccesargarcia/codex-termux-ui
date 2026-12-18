@@ -475,3 +475,14 @@ html, body { overflow-x: hidden; }
 .msg, .card, .approval { overflow-wrap: anywhere; word-break: break-word; }
 .msg pre, .card pre { max-width: 100%; overflow-x: auto; }
 .msg img, .card img { max-width: 100%; height: auto; }
+
+.code-wrap { position: relative; }
+.copy-code { position: absolute; top: 6px; right: 6px; z-index: 2; border: 1px solid var(--border);
+  background: var(--panel); color: var(--muted); border-radius: 8px; padding: 3px 9px; font-size: 12px; cursor: pointer; }
+.table-wrap { overflow-x: auto; margin: 8px 0; }
+.table-wrap table { border-collapse: collapse; font-size: 14px; }
+.table-wrap th, .table-wrap td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+.table-wrap th { background: var(--panel); }
+.msg { font-size: var(--msg-font-size, 15px); }
+.git-commit { display: flex; gap: 8px; margin-top: 10px; }
+.git-commit input { flex: 1; min-width: 0; }
