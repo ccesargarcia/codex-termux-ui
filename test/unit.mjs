@@ -384,7 +384,7 @@ test("terminal redimensionável: alça, persistência e fit", () => {
 
 test("versão e changelog dentro da ferramenta", () => {
   assert.ok(Array.isArray(T.CHANGELOG) && T.CHANGELOG.length >= 10);
-  assert.equal(T.CHANGELOG[0].version, "2.5.1");
+  assert.equal(T.CHANGELOG[0].version, "2.5.2");
   assert.match(serverSource, /id="aboutBtn"/);
   assert.match(serverSource, /id="aboutPanel"/);
   assert.match(appSource, /renderAbout/);
@@ -433,4 +433,9 @@ test("regressão usageSeq: declarado no bloco de estado inicial", () => {
   assert.ok(decl > 0 && decl < 3000, "usageSeq declarado cedo");
   assert.ok(decl < refresh && decl < boot);
   assert.equal(appSource.match(/let usageSeq/g).length, 1);
+});
+
+test("home mobile sem rolagem: welcome compacto em 2 colunas", () => {
+  assert.match(cssSource, /\.welcome-grid \{ grid-template-columns: 1fr 1fr;/);
+  assert.match(cssSource, /\.welcome \{ padding: 2dvh 4px 10px; \}/);
 });

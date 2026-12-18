@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.5.2 — 2026-12-17
+
+- Tela inicial compacta no celular, sem barra de rolagem na home
+
 ## v2.5.1 — 2026-12-17
 
 - Correção do erro 'usageSeq before initialization' que impedia carregar as conversas
