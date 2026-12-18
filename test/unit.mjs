@@ -384,7 +384,7 @@ test("terminal redimensionável: alça, persistência e fit", () => {
 
 test("versão e changelog dentro da ferramenta", () => {
   assert.ok(Array.isArray(T.CHANGELOG) && T.CHANGELOG.length >= 10);
-  assert.equal(T.CHANGELOG[0].version, "2.5.3");
+  assert.equal(T.CHANGELOG[0].version, "2.5.4");
   assert.match(serverSource, /id="aboutBtn"/);
   assert.match(serverSource, /id="aboutPanel"/);
   assert.match(appSource, /renderAbout/);
@@ -445,4 +445,9 @@ test("shell encerrado: aba marcada, reiniciar e sem caixa vazia", () => {
   assert.match(appSource, /markTermDead/);
   assert.match(appSource, /restartTermTab/);
   assert.match(appSource, /data-restart/);
+});
+
+test("fechar última aba fecha o painel do terminal", () => {
+  assert.match(appSource, /Fechou a última aba/);
+  assert.match(serverSource, /id="termOutput"[^>]*hidden/);
 });

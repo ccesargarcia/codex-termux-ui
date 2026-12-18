@@ -1143,7 +1143,15 @@ async function closeTermTab(id) {
   await api("/api/terminal/stop", { method: "POST", body: JSON.stringify({ id }) }).catch(() => {});
   if (activeTermId === id) {
     if (termTabs.length) activateTermTab(termTabs[Math.max(0, idx - 1)].id);
-    else { activeTermId = null; term = null; termFit = null; renderTermTabs(); }
+    else {
+      // Fechou a última aba: fecha o painel inteiro, sem resíduo na tela.
+      activeTermId = null; term = null; termFit = null;
+      document.getElementById("termContainer").innerHTML = "";
+      const out = document.getElementById("termOutput");
+      out.textContent = ""; out.hidden = true;
+      document.getElementById("terminalPanel").hidden = true;
+      renderTermTabs();
+    }
   } else renderTermTabs();
 }
 async function startTerminal() {
@@ -1235,6 +1243,13 @@ $("termRestartBtn").onclick = async () => {
 })();
 
 const CHANGELOG = [
+  {
+    "version": "2.5.4",
+    "date": "2026-12-17",
+    "items": [
+      "Fechar a última aba do terminal fecha o painel inteiro, sem caixa vazia residual"
+    ]
+  },
   {
     "version": "2.5.3",
     "date": "2026-12-17",

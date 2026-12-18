@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v2.5.4 — 2026-12-17
+
+- Fechar a última aba do terminal fecha o painel inteiro, sem caixa vazia residual
+
 ## v2.5.3 — 2026-12-17
 
 - Aba de terminal encerrada ganha aviso e botão de reiniciar; some a caixa vazia acima do terminal
