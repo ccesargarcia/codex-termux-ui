@@ -33,8 +33,11 @@ already use in the CLI.
   (height is saved, double-click restores the default)
 - Generated images rendered inline with a fullscreen viewer and native
   download; collapsible command cards
-- `@file` mentions with fuzzy search, image attachments (paste/drag, up to
-  4 per message), voice dictation (Web Speech API)
+- `@file` mentions with fuzzy search, attachments (paste/drag, up to 4 per
+  message): images go to Codex natively (up to 12 MB each); any other file
+  (up to 25 MB) is saved into the project's `.codex-uploads/` folder and
+  referenced in the prompt so Codex reads it from disk
+- Voice dictation (Web Speech API)
 - Themes (auto/light/dark/midnight/paper/forest/grape) and syntax
   highlighting in the composer and in code blocks
 - Keyboard shortcuts (Ctrl+K search, Alt+N new, Ctrl+. stop, Alt+C copy last
@@ -106,6 +109,9 @@ Options: `codex-ui [--port 18924] [--cwd ~/project] [--codex-bin codex] [--allow
   writes, no direct filesystem RPC, no `command/exec`.
 - Uploaded images live in `~/.cache/codex-termux-ui/uploads` and are served
   back only from that directory, with the token.
+- Other uploaded files are written only into the selected project's
+  `.codex-uploads/` folder, with a sanitized name and never overwriting an
+  existing file.
 
 ## Development
 

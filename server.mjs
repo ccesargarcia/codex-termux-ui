@@ -9,15 +9,15 @@
 // - nenhum túnel público é criado.
 import http from "node:http";
 import { spawn, execFile } from "node:child_process";
-import { createReadStream, existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync, writeFileSync, chmodSync } from "node:fs";
+import { createReadStream, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, unlinkSync, writeFileSync, chmodSync } from "node:fs";
 import { homedir } from "node:os";
-import { dirname, extname, join, resolve, sep } from "node:path";
+import { basename, dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = join(ROOT, "public");
-const VERSION = "3.1.2";
+const VERSION = "3.2.0";
 
 function parseArgs(argv) {
   const args = { port: 18924, host: "127.0.0.1", cwd: process.env.CODEX_UI_CWD || process.cwd(), codexBin: process.env.CODEX_BIN || "codex", allowLan: false };
@@ -295,8 +295,8 @@ const INDEX_HTML = `<!doctype html>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <script>try{var s=JSON.parse(localStorage.getItem("codexUiSettings")||"{}");if(s.theme&&s.theme!=="auto")document.documentElement.dataset.theme=s.theme;}catch(e){}</script>
-<link rel="stylesheet" href="/styles.css?v=3.1.2">
-<link rel="stylesheet" href="/vendor/xterm.css?v=3.1.2">
+<link rel="stylesheet" href="/styles.css?v=3.2.0">
+<link rel="stylesheet" href="/vendor/xterm.css?v=3.2.0">
 </head>
 <body>
 <div id="app">
@@ -444,8 +444,8 @@ const INDEX_HTML = `<!doctype html>
     <div id="mentionMenu" hidden></div>
     <div id="attachments" hidden></div>
     <form id="composer">
-      <label id="attachBtn" class="icon-btn" for="fileInput" aria-label="Anexar imagem" title="Anexar imagem">📎</label>
-      <input id="fileInput" class="visually-hidden" type="file" accept="image/*" multiple>
+      <label id="attachBtn" class="icon-btn" for="fileInput" aria-label="Anexar arquivo" title="Anexar arquivo">📎</label>
+      <input id="fileInput" class="visually-hidden" type="file" multiple>
       <button id="micBtn" class="icon-btn" type="button" aria-label="Ditar por voz" aria-pressed="false" title="Ditar por voz (pt-BR)">🎤</button>
       <button id="snippetBtn" class="icon-btn" type="button" aria-label="Snippets rápidos" title="Snippets rápidos">⚡</button>
       <div class="composer-wrap">
@@ -459,11 +459,11 @@ const INDEX_HTML = `<!doctype html>
     <div id="composerHint" class="muted small"></div>
   </main>
 </div>
-<script src="/vendor/xterm.js?v=3.1.2"></script>
-<script src="/vendor/addon-fit.js?v=3.1.2"></script>
-<script src="/utils.js?v=3.1.2"></script>
-<script src="/utils.js?v=3.1.2"></script>
-<script src="/app.js?v=3.1.2"></script>
+<script src="/vendor/xterm.js?v=3.2.0"></script>
+<script src="/vendor/addon-fit.js?v=3.2.0"></script>
+<script src="/utils.js?v=3.2.0"></script>
+<script src="/utils.js?v=3.2.0"></script>
+<script src="/app.js?v=3.2.0"></script>
 <div id="palette" hidden role="dialog" aria-label="Paleta de comandos">
   <input id="paletteInput" type="text" placeholder="Buscar ação, conversa ou arquivo…" autocomplete="off">
   <div id="paletteList"></div>
@@ -494,6 +494,75 @@ function uiMtimes() {
 }
 const BOOT_MTIMES = uiMtimes();
 const IMAGE_TYPES = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp", "image/gif": "gif" };
+const FILE_UPLOAD_LIMIT = 25_000_000;
+const PROJECT_UPLOAD_DIR = ".codex-uploads";
+
+function sanitizeUploadName(rawName) {
+  const base = basename(String(rawName || "arquivo").replace(/\\/g, "/"));
+  let name = base
+    .normalize("NFC")
+    .replace(/[\u0000-\u001f\u007f<>:"/\\|?*]/g, "_")
+    .replace(/^\.+/, "")
+    .replace(/[. ]+$/g, "")
+    .trim();
+  if (!name) name = "arquivo";
+  if (name.length <= 120) return name;
+  const ext = extname(name);
+  const stem = ext ? name.slice(0, -ext.length) : name;
+  return stem.slice(0, Math.max(1, 120 - ext.length)) + ext;
+}
+
+function saveProjectUpload(cwd, rawName, data) {
+  let cwdStat;
+  try { cwdStat = statSync(cwd); } catch { /* tratado abaixo */ }
+  if (!cwdStat?.isDirectory()) {
+    const err = new Error("cwd não é uma pasta válida.");
+    err.status = 400;
+    throw err;
+  }
+  const uploadDir = join(cwd, PROJECT_UPLOAD_DIR);
+  if (existsSync(uploadDir) && lstatSync(uploadDir).isSymbolicLink()) {
+    const err = new Error("A pasta .codex-uploads não pode ser um link simbólico.");
+    err.status = 400;
+    throw err;
+  }
+  mkdirSync(uploadDir, { recursive: true, mode: 0o700 });
+  const realCwd = realpathSync(cwd);
+  const realUploadDir = realpathSync(uploadDir);
+  if (realUploadDir !== join(realCwd, PROJECT_UPLOAD_DIR)) {
+    const err = new Error("A pasta .codex-uploads fica fora do projeto.");
+    err.status = 403;
+    throw err;
+  }
+
+  const cleanName = sanitizeUploadName(rawName);
+  const ext = extname(cleanName);
+  const stem = ext ? cleanName.slice(0, -ext.length) : cleanName;
+  for (let attempt = 1; attempt < 10000; attempt++) {
+    const name = attempt === 1 ? cleanName : `${stem} (${attempt})${ext}`;
+    const path = join(realUploadDir, name);
+    if (!path.startsWith(realUploadDir + sep)) {
+      const err = new Error("Nome de arquivo inválido.");
+      err.status = 400;
+      throw err;
+    }
+    try {
+      writeFileSync(path, data, { mode: 0o600, flag: "wx" });
+      return {
+        path,
+        name,
+        size: data.length,
+        relativePath: `${PROJECT_UPLOAD_DIR}/${name}`,
+      };
+    } catch (err) {
+      if (err.code !== "EEXIST") throw err;
+    }
+  }
+  const err = new Error("Não foi possível escolher um nome livre para o arquivo.");
+  err.status = 409;
+  throw err;
+}
+
 function cleanupUploads() {
   try {
     mkdirSync(UPLOAD_DIR, { recursive: true, mode: 0o700 });
@@ -638,7 +707,7 @@ function readRawBody(req, limit) {
     let size = 0;
     req.on("data", (c) => {
       size += c.length;
-      if (size > limit) { const e = new Error("Arquivo grande demais (máx. 12 MB)."); e.status = 413; rejectPromise(e); req.destroy(); return; }
+      if (size > limit) { const e = new Error(`Arquivo grande demais (máx. ${Math.round(limit / 1_000_000)} MB).`); e.status = 413; rejectPromise(e); req.destroy(); return; }
       chunks.push(c);
     });
     req.on("end", () => resolvePromise(Buffer.concat(chunks)));
@@ -816,6 +885,14 @@ const server = http.createServer(async (req, res) => {
         const path = join(UPLOAD_DIR, name);
         writeFileSync(path, data, { mode: 0o600 });
         return sendJson(res, 200, { path, name, size: data.length });
+      }
+      if (req.method === "POST" && url.pathname === "/api/upload-file") {
+        const rawCwd = url.searchParams.get("cwd") || args.cwd;
+        const cwd = resolve(String(rawCwd).replace(/^~(?=$|\/)/, homedir()));
+        const data = await readRawBody(req, FILE_UPLOAD_LIMIT);
+        if (!data.length) return sendJson(res, 400, { error: "Arquivo vazio." });
+        const saved = saveProjectUpload(cwd, url.searchParams.get("name") || "arquivo", data);
+        return sendJson(res, 200, saved);
       }
       if (req.method === "GET" && url.pathname === "/api/file") {
         const path = resolve(url.searchParams.get("path") || "");

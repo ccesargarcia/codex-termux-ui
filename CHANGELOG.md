@@ -2,6 +2,10 @@
 
 Todas as versões relevantes da Codex Termux UI.
 
+## v3.2.0 — 2026-12-21
+
+- Anexo de qualquer arquivo (PDF, texto, código, dados… até 25 MB): o arquivo é salvo em `.codex-uploads/` dentro do projeto selecionado e referenciado no prompt para o Codex ler; imagens continuam como anexo nativo (até 12 MB). Nome sanitizado, sem sobrescrever arquivos existentes e sem sair da pasta do projeto.
+
 ## v3.1.2 — 2026-12-18
 
 - Texto em streaming sem piscar: animação só na primeira exibição

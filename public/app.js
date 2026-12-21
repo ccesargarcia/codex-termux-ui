@@ -592,6 +592,36 @@ function turnOverrides() {
   if (settings.approval) o.approvalPolicy = settings.approval;
   return o;
 }
+const IMAGE_ATTACHMENT_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+const IMAGE_ATTACHMENT_EXTS = [".png", ".jpg", ".jpeg", ".webp", ".gif"];
+const IMAGE_ATTACHMENT_LIMIT = 12_000_000;
+const FILE_ATTACHMENT_LIMIT = 25_000_000;
+const MAX_ATTACHMENTS = 4;
+
+function attachmentKind(file) {
+  const type = String(file?.type || "").toLowerCase();
+  const name = String(file?.name || "").toLowerCase();
+  if (IMAGE_ATTACHMENT_TYPES.includes(type)) return "image";
+  if (!type && IMAGE_ATTACHMENT_EXTS.some((ext) => name.endsWith(ext))) return "image";
+  return "file";
+}
+function attachmentLimit(file) {
+  return attachmentKind(file) === "image" ? IMAGE_ATTACHMENT_LIMIT : FILE_ATTACHMENT_LIMIT;
+}
+function formatFileSize(bytes) {
+  const size = Number(bytes) || 0;
+  if (size < 1000) return `${size} B`;
+  if (size < 1_000_000) return `${(size / 1000).toFixed(size < 10_000 ? 1 : 0)} KB`;
+  return `${(size / 1_000_000).toFixed(size < 10_000_000 ? 1 : 0)} MB`;
+}
+function buildFileReferencePrompt(text, savedFiles) {
+  if (!savedFiles?.length) return text || "";
+  const lines = savedFiles.map((saved) =>
+    `- ${saved.relativePath} (${tr("caminho completo")}: ${saved.path})`);
+  const reference = `${tr("Arquivos anexados — leia estes arquivos locais:")}\n${lines.join("\n")}`;
+  return text ? `${text}\n\n${reference}` : reference;
+}
+
 async function uploadAttachment(file) {
   const res = await fetch(`/api/upload?name=${encodeURIComponent(file.name || "imagem")}`, {
     method: "POST",
@@ -602,18 +632,52 @@ async function uploadAttachment(file) {
   if (!res.ok) throw new Error(data.error || `Upload falhou (HTTP ${res.status})`);
   return data.path;
 }
+async function uploadProjectFile(file) {
+  const query = new URLSearchParams({
+    name: file.name || "arquivo",
+    cwd: settings.cwd || "",
+  });
+  const res = await fetch(`/api/upload-file?${query}`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${TOKEN}`,
+      "content-type": file.type || "application/octet-stream",
+    },
+    body: file,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `Upload falhou (HTTP ${res.status})`);
+  return data;
+}
 async function sendPrompt(text, attachments = []) {
   removeEmpty();
-  const shownText = text || "Analise a imagem anexada.";
+  const hasImages = attachments.some((a) => attachmentKind(a.file) === "image");
+  const hasFiles = attachments.some((a) => attachmentKind(a.file) === "file");
+  const shownText = text || (hasImages && hasFiles
+    ? tr("Analise os anexos.")
+    : hasFiles
+      ? tr("Analise os arquivos anexados.")
+      : tr("Analise a imagem anexada."));
   els.transcript.querySelector(".welcome")?.remove();
   tempUserEl = document.createElement("div");
   tempUserEl.innerHTML = `<div class="msg user"><div class="bubble">${
-    attachments.map((a) => `<img class="bubble-img" alt="imagem anexada" src="${a.url}">`).join("")
+    attachments.map((a) => attachmentKind(a.file) === "image"
+      ? `<img class="bubble-img" alt="${esc(tr("imagem anexada"))}" src="${a.url}">`
+      : `<div class="bubble-file"><span aria-hidden="true">📄</span><span>${esc(a.file.name || tr("arquivo"))}</span><small>${esc(formatFileSize(a.file.size))}</small></div>`).join("")
   }<div>${esc(shownText)}</div></div></div>`;
   els.transcript.appendChild(tempUserEl);
   scrollBottom();
-  const input = [{ type: "text", text: shownText }];
-  for (const a of attachments) input.push({ type: "localImage", path: await uploadAttachment(a.file) });
+  const input = [];
+  const savedFiles = [];
+  for (const a of attachments) {
+    if (attachmentKind(a.file) === "image") {
+      input.push({ type: "localImage", path: await uploadAttachment(a.file) });
+    } else {
+      savedFiles.push(await uploadProjectFile(a.file));
+    }
+  }
+  const promptText = buildFileReferencePrompt(text || shownText, savedFiles);
+  input.unshift({ type: "text", text: promptText });
   const threadId = await ensureThread();
   if (running && currentTurnId) {
     await rpc("turn/steer", { threadId, expectedTurnId: currentTurnId, input });
@@ -1243,6 +1307,13 @@ $("termRestartBtn").onclick = async () => {
 
 const CHANGELOG = [
   {
+    "version": "3.2.0",
+    "date": "2026-12-21",
+    "items": [
+      "Anexo de qualquer arquivo (PDF, texto, código, dados… até 25 MB): salvo em .codex-uploads/ no projeto e referenciado no prompt para o Codex ler; imagens seguem como anexo nativo (até 12 MB)"
+    ]
+  },
+  {
     "version": "3.1.2",
     "date": "2026-12-18",
     "items": [
@@ -1856,41 +1927,49 @@ function renderAttachments() {
   pendingAttachments.forEach((a, i) => {
     const chip = document.createElement("div");
     chip.className = "attach-chip";
-    chip.innerHTML = `<img alt=""><span>${esc(a.file.name || "imagem")}</span>`;
-    chip.querySelector("img").src = a.url;
+    const kind = attachmentKind(a.file);
+    chip.innerHTML = kind === "image"
+      ? `<img alt=""><span>${esc(a.file.name || tr("imagem"))}</span><small>${esc(formatFileSize(a.file.size))}</small>`
+      : `<span class="attach-file-icon" aria-hidden="true">📄</span><span>${esc(a.file.name || tr("arquivo"))}</span><small>${esc(formatFileSize(a.file.size))}</small>`;
+    if (kind === "image") chip.querySelector("img").src = a.url;
     const remove = document.createElement("button");
     remove.type = "button";
     remove.textContent = "✕";
-    remove.setAttribute("aria-label", "Remover anexo");
-    remove.onclick = () => { pendingAttachments.splice(i, 1); renderAttachments(); };
-    if (item.failed) {
-      const retry = document.createElement("button");
-      retry.type = "button";
-      retry.textContent = "↻";
-      retry.title = "Tentar de novo";
-      retry.onclick = () => { item.failed = false; renderQueue(); processQueue(); };
-      chip.appendChild(retry);
-    }
+    remove.setAttribute("aria-label", tr("Remover anexo"));
+    remove.onclick = () => {
+      if (a.url) URL.revokeObjectURL(a.url);
+      pendingAttachments.splice(i, 1);
+      renderAttachments();
+    };
     chip.appendChild(remove);
     els.attachments.appendChild(chip);
   });
 }
 function addFiles(files) {
   for (const file of files) {
-    if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
-      banner(`"${file.name || "imagem"}" é ${file.type || "tipo desconhecido"}; só PNG, JPEG, WebP ou GIF por enquanto.`);
+    if (!file.size) { banner(tr("Arquivo vazio:") + ` ${file.name || tr("arquivo")}`); continue; }
+    const limit = attachmentLimit(file);
+    if (file.size > limit) {
+      banner(`"${file.name || tr("arquivo")}" ${tr("passa do limite de")} ${formatFileSize(limit)}.`);
       continue;
     }
-    if (file.size > 12_000_000) { banner(`"${file.name}" passa de 12 MB.`); continue; }
-    if (pendingAttachments.length >= 4) { banner("Máximo de 4 imagens por mensagem."); break; }
-    pendingAttachments.push({ file, url: URL.createObjectURL(file) });
+    if (pendingAttachments.length >= MAX_ATTACHMENTS) {
+      banner(tr("Máximo de 4 anexos por mensagem."));
+      break;
+    }
+    const kind = attachmentKind(file);
+    pendingAttachments.push({
+      file,
+      kind,
+      url: kind === "image" ? URL.createObjectURL(file) : null,
+    });
   }
   renderAttachments();
   els.prompt.focus();
 }
 els.fileInput.onchange = () => { addFiles([...els.fileInput.files]); els.fileInput.value = ""; };
 els.prompt.addEventListener("paste", (event) => {
-  const files = [...(event.clipboardData?.files || [])].filter((f) => f.type.startsWith("image/"));
+  const files = [...(event.clipboardData?.files || [])];
   if (files.length) { event.preventDefault(); addFiles(files); }
 });
 els.composer.addEventListener("dragover", (event) => event.preventDefault());
@@ -2677,6 +2756,17 @@ const I18N = {
     "📝 Resumir o estado": "📝 Summarize the state", "🚀 Próxima melhoria": "🚀 Next improvement",
     "📌 Fixadas": "📌 Pinned", "Recentes": "Recent",
     "uso": "usage",
+    "Anexar arquivo": "Attach file",
+    "Analise os anexos.": "Analyze the attachments.",
+    "Analise os arquivos anexados.": "Analyze the attached files.",
+    "Analise a imagem anexada.": "Analyze the attached image.",
+    "imagem anexada": "attached image", "imagem": "image", "arquivo": "file",
+    "Arquivos anexados — leia estes arquivos locais:": "Attached files — read these local files:",
+    "caminho completo": "full path",
+    "Arquivo vazio:": "Empty file:",
+    "passa do limite de": "exceeds the limit of",
+    "Máximo de 4 anexos por mensagem.": "Maximum of 4 attachments per message.",
+    "Remover anexo": "Remove attachment",
     "Carregar turnos anteriores": "Load earlier turns",
     "Carregando conversa…": "Loading conversation…",
     "Principais": "Main", "Específicas": "Specific",
@@ -2766,6 +2856,10 @@ function applyLanguage() {
   if (typeof renderThreadList === "function" && threads.length) renderThreadList();
   if (!currentThreadId) els.threadTitle.textContent = tr("Nova conversa");
   if (els.usageChip && !/%/.test(els.usageChip.textContent)) els.usageChip.textContent = `📊 ${tr("uso")}`;
+  if (els.attachBtn) {
+    els.attachBtn.title = tr("Anexar arquivo");
+    els.attachBtn.setAttribute("aria-label", tr("Anexar arquivo"));
+  }
   for (const [id, key] of [["promptInput", "Peça algo ao Codex…  (@ arquivo · /help)"],
       ["threadSearch", "Buscar conversas…"], ["termInput", "comando… (Enter executa, ↑ histórico)"],
       ["paletteInput", "Buscar ação, conversa ou arquivo…"]]) {

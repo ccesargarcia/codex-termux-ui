@@ -265,7 +265,15 @@ label > input, label > select { margin-top: 4px; color: var(--text); }
 }
 .attach-chip img { width: 36px; height: 36px; object-fit: cover; border-radius: 6px; }
 .attach-chip span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.attach-chip small { color: var(--muted); white-space: nowrap; }
+.attach-chip .attach-file-icon { font-size: 22px; overflow: visible; }
 .attach-chip button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; }
+.bubble-file {
+  display: flex; align-items: center; gap: 8px; max-width: 100%;
+  border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; margin-bottom: 6px;
+  background: var(--panel2); overflow-wrap: anywhere;
+}
+.bubble-file small { color: var(--muted); white-space: nowrap; }
 .msg.user img.bubble-img {
   display: block; max-width: min(320px, 100%); max-height: 320px;
   border-radius: 10px; margin-bottom: 6px;

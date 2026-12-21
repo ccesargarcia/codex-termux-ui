@@ -25,7 +25,7 @@ mesma interface JSON-RPC que alimenta a extensão do VS Code — então você te
 - notificação ao concluir turno / pedir aprovação (🔔 nas configurações, só com a aba em segundo plano; título da aba + vibração como reforço);
 - ditado por voz em pt-BR (🎤, Web Speech API do navegador; texto entra ao vivo no composer);
 - menção a arquivos com `@` (busca fuzzy no projeto, setas + Enter, igual ao CLI);
-- anexo de imagens (📎, colar da área de transferência ou arrastar; até 4 por mensagem, 12 MB cada), enviadas ao Codex como `localImage`;
+- anexo de arquivos (📎, colar da área de transferência ou arrastar; até 4 por mensagem): imagens (até 12 MB cada) vão ao Codex como `localImage`; qualquer outro arquivo (até 25 MB) é salvo em `.codex-uploads/` dentro do projeto e referenciado no prompt para o Codex ler;
 - redesign visual estilo Muse web: tela inicial com saudação e sugestões,
   composer em pílula e indicador de pensamento animado;
 - abas de terminal (vários shells), explorador de arquivos com visualização
@@ -107,7 +107,7 @@ direciona o turno atual (steer) e o botão **Parar** interrompe.
 
 ## Limitações
 
-- Anexos são só imagens; arquivos de texto/código vão por menção `@caminho` no prompt.
+- Arquivos anexados que não são imagem ficam salvos no projeto (pasta `.codex-uploads/`, nome sanitizado, sem sobrescrever) e o Codex os lê do disco; arquivos já existentes no projeto também podem ir por menção `@caminho` no prompt.
 - Ditado depende do navegador expor reconhecimento de voz (Chrome Android/DeX sim); sem suporte, use o microfone do teclado. O áudio é processado pelo serviço de voz do navegador, não pelo Codex.
 - Pedidos exóticos do servidor (elicitation MCP, attestation) aparecem como
   cartão genérico com opção de recusar.

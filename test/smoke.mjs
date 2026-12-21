@@ -2,7 +2,8 @@
 // Smoke test: sobe a UI com um mock do app-server e exercita
 // auth -> thread/start -> turn/start -> streaming -> aprovação -> concluído.
 import { spawn } from "node:child_process";
-import { chmodSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -141,6 +142,44 @@ try {
     body: "oi",
   });
   assert(badType.status === 415, "upload que não é imagem -> 415");
+
+  // Upload genérico: salva dentro de <projeto>/.codex-uploads, sem sobrescrever.
+  const project = mkdtempSync(join(tmpdir(), "codex-ui-upload-"));
+  try {
+    const noAuthFile = await fetch(`${BASE}/api/upload-file?name=segredo.txt&cwd=${encodeURIComponent(project)}`, {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: "segredo",
+    });
+    assert(noAuthFile.status === 401, "upload genérico sem token -> 401");
+    const pdf = await fetch(`${BASE}/api/upload-file?name=${encodeURIComponent("../../contrato final.pdf")}&cwd=${encodeURIComponent(project)}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/pdf" },
+      body: "%PDF-teste",
+    });
+    const pdfData = await pdf.json();
+    assert(pdf.status === 200 && pdfData.relativePath === ".codex-uploads/contrato final.pdf",
+      "upload genérico sanitiza o nome e salva em .codex-uploads");
+    assert(pdfData.path.startsWith(join(project, ".codex-uploads")) && readFileSync(pdfData.path, "utf8") === "%PDF-teste",
+      "arquivo genérico gravado dentro do projeto");
+    assert(!existsSync(join(project, "contrato final.pdf")), "path traversal não grava fora de .codex-uploads");
+    const again = await fetch(`${BASE}/api/upload-file?name=${encodeURIComponent("contrato final.pdf")}&cwd=${encodeURIComponent(project)}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/pdf" },
+      body: "%PDF-outro",
+    });
+    const againData = await again.json();
+    assert(again.status === 200 && againData.name === "contrato final (2).pdf",
+      "upload genérico não sobrescreve arquivo existente");
+    const empty = await fetch(`${BASE}/api/upload-file?name=vazio.txt&cwd=${encodeURIComponent(project)}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${TOKEN}`, "content-type": "text/plain" },
+      body: "",
+    });
+    assert(empty.status === 400, "upload genérico vazio -> 400");
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
 
   // Busca de arquivos para menção @
   const files = await api(`/api/files?cwd=${encodeURIComponent(ROOT)}&q=server`);

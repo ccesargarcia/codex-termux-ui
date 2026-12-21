@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // E2E: servidor real + mock; HTML/assets, commit Git e replay do terminal.
 import { spawn, execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, chmodSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +27,17 @@ try {
   assert(home.includes("/utils.js"), "HTML carrega utils.js");
   const utils = await (await fetch(BASE + "/utils.js")).text();
   assert(utils.includes("function md("), "utils.js servido com markdown");
+  const fileInput = home.match(/<input id="fileInput"[^>]*>/)?.[0] || "";
+  assert(fileInput && !fileInput.includes("accept="), "seletor de arquivos não limita a imagens");
+  const upload = await fetch(BASE + "/api/upload-file?name=notas.txt&cwd=" + encodeURIComponent(repo), {
+    method: "POST",
+    headers: { authorization: `Bearer ${TOKEN}`, "content-type": "text/plain" },
+    body: "conteudo e2e",
+  });
+  const uploaded = await upload.json();
+  assert(upload.ok && uploaded.relativePath === ".codex-uploads/notas.txt", "upload genérico responde com caminho relativo");
+  assert(existsSync(uploaded.path) && readFileSync(uploaded.path, "utf8") === "conteudo e2e",
+    "upload genérico aparece no projeto real");
   const commit = await fetch(BASE + "/api/git-commit", { method: "POST", headers: auth,
     body: JSON.stringify({ cwd: repo, message: "e2e commit" }) });
   assert(commit.ok, "git-commit responde ok");

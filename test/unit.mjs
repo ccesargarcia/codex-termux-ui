@@ -76,7 +76,8 @@ sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 vm.runInContext(
   appSource + `\n;globalThis.__test = { esc, md, inline, highlightCode, highlightPromptText, itemHtml, generatedImageSrc, imageDownloadName, threadMenuActions, commandOpenState, commandToggles, stripAnsi, sortThreads, settings, CHANGELOG, WELCOME_SUGGESTIONS,
-    fmtNum, fmtWindow, fmtReset, parseSnippets, diffHtml, userText, respond, settings };`,
+    fmtNum, fmtWindow, fmtReset, parseSnippets, diffHtml, userText, respond, settings,
+    attachmentKind, attachmentLimit, formatFileSize, buildFileReferencePrompt, sendPrompt };`,
   sandbox,
 );
 const T = sandbox.__test;
@@ -385,7 +386,7 @@ test("terminal redimensionável: alça, persistência e fit", () => {
 
 test("versão e changelog dentro da ferramenta", () => {
   assert.ok(Array.isArray(T.CHANGELOG) && T.CHANGELOG.length >= 10);
-  assert.equal(T.CHANGELOG[0].version, "3.1.2");
+  assert.equal(T.CHANGELOG[0].version, "3.2.0");
   assert.match(serverSource, /id="aboutBtn"/);
   assert.match(serverSource, /id="aboutPanel"/);
   assert.match(appSource, /renderAbout/);
@@ -532,4 +533,70 @@ test("regressão v3.1.2: streaming sem piscar (animação só na 1ª exibição)
   assert.match(upsert, /if \(!el\) \{[\s\S]*el\.className = "msg-new"/);
   assert.match(upsert, /classList\.remove\("msg-new"\)/);
   assert.equal((upsert.match(/msg-new/g) || []).length, 2);
+});
+
+test("anexos genéricos: tipo, limite e tamanho formatado", () => {
+  assert.equal(T.attachmentKind({ name: "foto.png", type: "image/png" }), "image");
+  assert.equal(T.attachmentKind({ name: "foto.jpg", type: "" }), "image");
+  assert.equal(T.attachmentKind({ name: "contrato.pdf", type: "application/pdf" }), "file");
+  assert.equal(T.attachmentKind({ name: "dados.csv", type: "text/csv" }), "file");
+  assert.equal(T.attachmentLimit({ name: "foto.png", type: "image/png" }), 12_000_000);
+  assert.equal(T.attachmentLimit({ name: "video.mp4", type: "video/mp4" }), 25_000_000);
+  assert.equal(T.formatFileSize(999), "999 B");
+  assert.equal(T.formatFileSize(1500), "1.5 KB");
+  assert.equal(T.formatFileSize(2_500_000), "2.5 MB");
+});
+
+test("anexos genéricos: prompt referencia arquivos salvos no projeto", () => {
+  const prompt = T.buildFileReferencePrompt("Resuma isto", [
+    { relativePath: ".codex-uploads/contrato.pdf", path: "/projeto/.codex-uploads/contrato.pdf" },
+    { relativePath: ".codex-uploads/dados (2).csv", path: "/projeto/.codex-uploads/dados (2).csv" },
+  ]);
+  assert.match(prompt, /^Resuma isto\n\nArquivos anexados/);
+  assert.match(prompt, /\.codex-uploads\/contrato\.pdf/);
+  assert.match(prompt, /dados \(2\)\.csv/);
+  assert.equal(T.buildFileReferencePrompt("sem anexo", []), "sem anexo");
+});
+
+test("anexos genéricos: UI aceita qualquer arquivo e servidor salva com wx", () => {
+  assert.match(serverSource, /id="fileInput" class="visually-hidden" type="file" multiple/);
+  assert.doesNotMatch(serverSource, /id="fileInput"[^>]*accept=/);
+  assert.match(serverSource, /\/api\/upload-file/);
+  assert.match(serverSource, /function sanitizeUploadName/);
+  assert.match(serverSource, /flag: "wx"/);
+  assert.match(serverSource, /PROJECT_UPLOAD_DIR = "\.codex-uploads"/);
+  assert.match(appSource, /uploadProjectFile/);
+  assert.match(appSource, /attachmentKind\(a\.file\) === "image"/);
+  assert.match(appSource, /📄/);
+  assert.match(appSource, /formatFileSize\(a\.file\.size\)/);
+});
+
+test("anexos genéricos: sendPrompt sobe arquivo, referencia no texto e mantém localImage", async () => {
+  let turnInput = null;
+  fetchImpl = async (url, options = {}) => {
+    const ok = (data) => ({ ok: true, status: 200, json: async () => data });
+    if (String(url).startsWith("/api/upload-file")) {
+      return ok({ path: "/proj/.codex-uploads/contrato.pdf", relativePath: ".codex-uploads/contrato.pdf", name: "contrato.pdf", size: 123 });
+    }
+    if (String(url).startsWith("/api/upload?")) return ok({ path: "/cache/foto.png" });
+    if (String(url).startsWith("/api/rpc")) {
+      const { method, params } = JSON.parse(options.body);
+      if (method === "thread/start") return ok({ result: { thread: { id: "thr_teste" } } });
+      if (method === "turn/start") { turnInput = params.input; return ok({ result: { turn: { id: "turn_teste" } } }); }
+      return ok({ result: {} });
+    }
+    return ok({});
+  };
+  await T.sendPrompt("Resuma o contrato", [
+    { file: { name: "contrato.pdf", type: "application/pdf", size: 123 }, url: null },
+    { file: { name: "foto.png", type: "image/png", size: 10 }, url: "blob:foto" },
+  ]);
+  assert.ok(turnInput, "turn/start foi chamado");
+  assert.equal(turnInput[0].type, "text");
+  assert.match(turnInput[0].text, /^Resuma o contrato/);
+  assert.match(turnInput[0].text, /\.codex-uploads\/contrato\.pdf/);
+  assert.deepEqual(
+    JSON.parse(JSON.stringify(turnInput.filter((i) => i.type === "localImage"))),
+    [{ type: "localImage", path: "/cache/foto.png" }],
+  );
 });
